@@ -1,5 +1,13 @@
 name: Build VoiceMirror
 
+# v0.1.4+: the release is a SMALL installer, not a giant bundled exe.
+#   - Download is just source code (~2-3 MB), no torch, no models.
+#   - On first run, voice_mirror/bootstrap.py checks the machine:
+#       Windows / Linux with NVIDIA GPU -> downloads CUDA torch (cu128)
+#       No GPU / macOS               -> downloads CPU-only torch
+#     then installs the rest of requirements.txt into .venv and launches.
+#   - That is why there is ONE universal zip for all OSes now, and no
+#     2 GB split files, no per-OS PyInstaller builds.
 on:
   push:
     tags: ["v*"]
@@ -10,51 +18,31 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.12"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
-        run: |
-          python -m pip install -U pip
-          pip install -r requirements.txt pyinstaller
+          python-version: "3.12"
       - name: Syntax check
-        run: python -m compileall voice_mirror characters.py download_assets.py test_clone.py
-      - name: Build executable
-        run: pyinstaller VoiceMirror.spec
-      - name: Package (Linux/macOS)
-        if: runner.os != 'Windows'
+        run: python -m compileall voice_mirror characters.py download_assets.py test_clone.py install.py launch.py
+      - name: Check GPU detection (CPU machine in CI)
+        run: python install.py --check
+      - name: Package small installer zip
         run: |
-          ls dist/
-          zip -r VoiceMirror-${{ runner.os }}.zip dist/
-      - name: Package (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          Get-ChildItem dist/
-          Compress-Archive -Path dist -DestinationPath VoiceMirror-Windows.zip
-      - name: Split large zips (GitHub release limit is 2 GB per file)
-        shell: bash
-        run: |
-          for f in *.zip; do
-            size=$(stat -c%s "$f" 2>/dev/null || stat -f%z "$f")
-            if [ "$size" -gt 1900000000 ]; then
-              echo "Splitting $f ($size bytes) into 1.8 GB parts..."
-              split -b 1800M "$f" "$f."
-              rm "$f"
-            fi
-          done
-          ls -lh *.zip* || true
+          chmod +x VoiceMirror.sh run.sh
+          zip -r VoiceMirror-Setup.zip \
+            voice_mirror characters.py CHARACTERS.md README.md LICENSE \
+            install.py launch.py requirements.txt pyproject.toml \
+            download_assets.py test_clone.py TEST_SUBJECT.md \
+            run.sh run.bat VoiceMirror.sh VoiceMirror.bat \
+            scripts \
+            -x "*/__pycache__/*" -x "*.pyc"
+          ls -lh VoiceMirror-Setup.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: VoiceMirror-${{ matrix.os }}
-          path: "*.zip*"
+          name: VoiceMirror-Setup
+          path: "VoiceMirror-Setup.zip"
 
   release:
     needs: build
@@ -72,12 +60,16 @@ jobs:
           body: |
             VoiceMirror — Clone Any Voice. Any voice. One sample. Same to same.
 
-            Download the file for your system, run it, pick a character, and start speaking.
-            No Python or terminal needed for the packaged version.
+            **Small download, smart install.** Download VoiceMirror-Setup.zip
+            (a few MB) for any system — Windows, Linux or macOS — unzip it,
+            then double-click VoiceMirror (Windows) or run ./VoiceMirror.sh
+            (Linux / macOS).
 
-            Linux note: the Linux download is split into parts because GitHub
-            limits a release file to 2 GB. Download all the
-            VoiceMirror-Linux.zip.aa / .ab / .ac parts, then join them:
-            cat VoiceMirror-Linux.zip.* > VoiceMirror-Linux.zip
-            then unzip VoiceMirror-Linux.zip
+            First run it checks your machine and downloads ONLY what you need:
+            - NVIDIA GPU (Windows / Linux) -> CUDA torch, fast on GPU
+            - No GPU / macOS -> CPU-only torch, small download
+            Then it opens the app. Next runs just open the app.
+
+            You need Python 3.12 installed first (tick "Add to PATH" on Windows).
+            Voice models (~2 GB) still download on first use, from inside the app.
           draft: false
