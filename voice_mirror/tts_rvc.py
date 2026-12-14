@@ -69,20 +69,12 @@ class CloveVoice:
             device_map=self.device,
             dtype=torch.float32,
             attn_implementation="sdpa",
-            # CRITICAL (v0.1.13): with device_map set, transformers loads
-            # with meta-device init (low_cpu_mem_usage=True). Any submodule
-            # whose weights are not in the checkpoint — e.g. parts of the
-            # speech tokenizer loaded lazily during generate — stays a
-            # META tensor, and the first .to() on it crashes generate with:
-            #   "Cannot copy out of meta tensor; no data!
-            #    Please use torch.nn.Module.to_empty() instead of
-            #    torch.nn.Module.to() ..."
-            # (Seen on Mac, torch 2.15 + transformers 4.57, at Test Voice.)
-            # low_cpu_mem_usage=False loads real weights straight onto
-            # the device, no meta tensors anywhere. This kwarg is also
-            # forwarded to the speech tokenizer's own from_pretrained.
-            low_cpu_mem_usage=False,
         )
+        # NOTE: do NOT add low_cpu_mem_usage=False here — transformers
+        # raises ValueError("Passing along a `device_map` requires
+        # `low_cpu_mem_usage=True`") when both are given. Qwen loaded and
+        # generated fine with device_map alone; the meta-tensor crash was
+        # only in RVC's HuBERT loader, fixed by _patch_rvc_hubert() below.
         # Fail loudly at load time (not at first Test) if anything is
         # still a meta tensor after loading.
         _meta = [n for n, p in self.tts.model.named_parameters() if p.is_meta]
