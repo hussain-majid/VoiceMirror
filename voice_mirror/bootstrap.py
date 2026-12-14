@@ -89,6 +89,16 @@ def child_env(extra: dict | None = None) -> dict:
     env = dict(os.environ)
     for var in ("TCL_LIBRARY", "TK_LIBRARY", "TCLLIBPATH"):
         env.pop(var, None)
+    # PyInstaller also leaks its bundled shared-library paths into the
+    # child (LD_LIBRARY_PATH / DYLD_LIBRARY_PATH) and PYTHONHOME. The
+    # bootloader saves the user's originals as <VAR>_ORIG — restore those,
+    # otherwise drop the var so the venv python uses its own libraries.
+    for var in ("PYTHONHOME", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        orig = env.pop(f"{var}_ORIG", None)
+        if orig is not None:
+            env[var] = orig
+        else:
+            env.pop(var, None)
     if extra:
         env.update(extra)
     return env

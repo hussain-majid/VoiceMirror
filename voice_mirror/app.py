@@ -9,6 +9,7 @@ Everything the user needs is a button in this window:
 First run: just open the app (double-click VoiceMirror / run.py) and click
 the buttons in order. No terminal, no pip, no commands.
 """
+import os
 import queue
 import subprocess
 import sys
@@ -261,7 +262,42 @@ class App:
         self.root.destroy()
 
 
+def _fix_venv_tcltk():
+    """Help tkinter find init.tcl/tk.tcl inside uv / python-build-standalone venvs.
+
+    uv's standalone Python compiles Tcl with a hardcoded /tools/deps
+    prefix, so once the frozen launcher's TCL_LIBRARY/TK_LIBRARY are
+    stripped (see bootstrap.child_env), Tcl inside a .venv still can't
+    find init.tcl — its search list has no path under sys.base_prefix.
+    Point it at the Tcl/Tk that ships with THIS python instead:
+    <base_prefix>/lib/tcl8.6/init.tcl (or <base_prefix>/tcl/...).
+    If the vars are already set (e.g. a system Python with working Tcl),
+    leave them alone.
+    """
+    base = Path(sys.base_prefix)
+    for env_key, marker, patterns in (
+        ("TCL_LIBRARY", "init.tcl", ["tcl*/init.tcl", "tcltk/tcl*/init.tcl"]),
+        ("TK_LIBRARY", "tk.tcl", ["tk*/tk.tcl", "tcltk/tk*/tk.tcl"]),
+    ):
+        if os.environ.get(env_key):
+            continue
+        for parent in (base / "lib", base / "tcl"):
+            if not parent.is_dir():
+                continue
+            matches = []
+            for pat in patterns:
+                matches.extend(parent.glob(pat))
+            if matches:
+                # Highest version first (tcl9.0 before tcl8.6).
+                os.environ[env_key] = str(sorted(matches, reverse=True)[0].parent)
+                break
+        # If nothing matched, leave the var unset: Tcl falls back to its
+        # compiled-in library path, which beats pointing at a wrong
+        # init.tcl (e.g. /usr/lib/blt2.5/init.tcl is NOT Tcl's init.tcl).
+
+
 def main():
+    _fix_venv_tcltk()
     root = tk.Tk()
     App(root)
     root.mainloop()
