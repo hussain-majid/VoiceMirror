@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voicemirror"
+version = "0.1.0"
+description = "VoiceMirror — Clone Any Voice. One sample. Same to same."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "torch",
+    "faster-whisper",
+    "qwen-tts",
+    "huggingface_hub",
+    "soundfile",
+    "librosa",
+    "sounddevice",
+    "numpy",
+    "infer-rvc-python",
+]
+
+[project.scripts]
+voicemirror = "voice_mirror.app:main"
+
+[tool.setuptools.packages.find]
+include = ["voice_mirror*"]

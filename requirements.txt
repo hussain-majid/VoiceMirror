@@ -1,0 +1,12 @@
+# Core — install torch for CUDA first if you have an NVIDIA GPU, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+torch
+faster-whisper
+qwen-tts
+huggingface_hub
+soundfile
+librosa
+sounddevice
+numpy
+infer-rvc-python
+pyyaml
