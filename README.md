@@ -9,46 +9,29 @@ that character, not you.
 
 Works on **Ubuntu / Linux, macOS, and Windows**.
 
-## Quick start
+## Quick start — download the small installer
 
-### Ubuntu / Linux
+Download **VoiceMirror-Setup.zip** from
+[Releases](https://github.com/hussain-majid/VoiceMirror/releases)
+(a few MB — same file for Windows, Linux and macOS), unzip it, then:
 
-```bash
-git clone https://github.com/hussain-majid/VoiceMirror.git
-cd VoiceMirror
-./run.sh --install
-.venv/bin/python download_assets.py --agent clove
-./scripts/setup_virtual_mic_linux.sh
-./run.sh
-```
+- **Windows:** double-click `VoiceMirror.bat`
+- **Linux / macOS:** run `./VoiceMirror.sh`
 
-### Windows
+First run it checks your machine and downloads only what you need:
+- **NVIDIA GPU (Windows / Linux)** → CUDA torch, fast on GPU
+- **No GPU / macOS** → CPU-only torch, small download
 
-```bat
-git clone https://github.com/hussain-majid/VoiceMirror.git
-cd VoiceMirror
-run.bat --install
-.venv\Scripts\python download_assets.py --agent clove
-powershell -ExecutionPolicy Bypass -File scripts\setup_virtual_mic_windows.ps1
-run.bat
-```
+Then it opens the app. Next runs just open the app, no reinstall.
+You need Python 3.12 installed first (on Windows, tick "Add to PATH").
 
-Install VB-Audio Virtual Cable first (free, https://vb-audio.com/Cable/),
-then pick **CABLE Output** as your mic in Zoom / games.
-
-### macOS
+### From source (same smart install)
 
 ```bash
 git clone https://github.com/hussain-majid/VoiceMirror.git
 cd VoiceMirror
-./run.sh --install
-.venv/bin/python download_assets.py --agent clove
-./scripts/setup_virtual_mic_macos.sh
-./run.sh
+python install.py
 ```
-
-Install BlackHole 2ch via Homebrew (`brew install blackhole-2ch`),
-then pick **BlackHole 2ch** as your mic.
 
 ## Pick a character
 

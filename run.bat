@@ -4,10 +4,7 @@ REM   run.bat --install   (once)
 REM   run.bat             (start the app)
 cd /d %~dp0
 if "%1"=="--install" (
-  python -m venv .venv
-  .venv\Scripts\pip install -U pip
-  .venv\Scripts\pip install torch --index-url https://download.pytorch.org/whl/cu128
-  .venv\Scripts\pip install -r requirements.txt
+  python install.py --install
   echo Installed. Next: .venv\Scripts\python download_assets.py --agent clove
   exit /b 0
 )

@@ -1,6 +1,9 @@
-# Core — install torch for CUDA first if you have an NVIDIA GPU, e.g.:
-#   pip install torch --index-url https://download.pytorch.org/whl/cu121
-torch
+# Requires Python 3.12 (NOT 3.14): infer-rvc-python needs faiss-cpu==1.10.0, which has no 3.14 wheel.
+# NOTE: torch is NOT in this file on purpose. voice_mirror/bootstrap.py
+# installs the right torch for YOUR machine first:
+#   NVIDIA GPU -> torch from https://download.pytorch.org/whl/cu128
+#   No GPU / macOS -> torch from https://download.pytorch.org/whl/cpu
+# That is why the download is small and each machine only gets what it needs.
 faster-whisper
 qwen-tts
 huggingface_hub
