@@ -1,0 +1,83 @@
+"""Qwen3-TTS zero-shot + RVC v2 — load once, generate many lines.
+
+Same models as the Colab notebook. Loading takes a while on first run
+(model downloads); later runs use the HF cache.
+Works for any character in characters.py — pass agent="omen", "jett", etc.
+"""
+import torch
+import soundfile as sf
+from pathlib import Path
+
+from .config import INDEX_INFLUENCE, PITCH_SHIFT, TTS_MODEL, agent_paths
+
+
+class CloveVoice:
+    """Kept name for backwards compat — this is now the generic VoiceMirror voice."""
+
+    def __init__(self, agent: str = "clove"):
+        self.agent = agent
+        paths = agent_paths(agent)
+        self.ref_audio = paths["ref_audio"]
+        self.ref_text_file = paths["ref_text"]
+        self.rvc_model = paths["rvc_model"]
+        self.rvc_index = paths["rvc_index"]
+        if not self.ref_audio.exists():
+            raise FileNotFoundError(
+                f"No assets for '{agent}'. Run: python download_assets.py --agent {agent}"
+            )
+        self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
+        print(f"Loading {TTS_MODEL} on {self.device} ...")
+        from qwen_tts import Qwen3TTSModel
+
+        self.tts = Qwen3TTSModel.from_pretrained(
+            TTS_MODEL,
+            device_map=self.device,
+            dtype=torch.float32,
+            attn_implementation="sdpa",
+        )
+        ref_text = self.ref_text_file.read_text(encoding="utf-8").strip()
+        self.voice_prompt = self.tts.create_voice_clone_prompt(
+            ref_audio=str(self.ref_audio),
+            ref_text=ref_text,
+            x_vector_only_mode=False,
+        )
+        print("Loading RVC v2 converter ...")
+        from infer_rvc_python import BaseLoader
+
+        self.rvc = BaseLoader(
+            only_cpu=(self.device == "cpu"),
+            hubert_path=None,
+            rmvpe_path=None,
+        )
+        idx = str(self.rvc_index) if self.rvc_index.exists() else ""
+        self.rvc.apply_conf(
+            tag=agent,
+            file_model=str(self.rvc_model),
+            pitch_algo="rmvpe+",
+            pitch_lvl=PITCH_SHIFT,
+            file_index=idx,
+            index_influence=INDEX_INFLUENCE if idx else 0.0,
+            respiration_median_filtering=3,
+            envelope_ratio=0.25,
+            consonant_breath_protection=0.33,
+        )
+        print(f"Both models loaded and ready for {agent}!")
+
+    def speak(self, text: str, out_dir: Path, tag: str = "out") -> tuple[Path, int]:
+        """Generate one line in the character's voice. Returns (wav_path, sample_rate)."""
+        out_dir.mkdir(parents=True, exist_ok=True)
+        raw_wav = out_dir / f"{self.agent}_tts_{tag}.wav"
+        rvc_wav = out_dir / f"{self.agent}_rvc_{tag}.wav"
+
+        wavs, sr = self.tts.generate_voice_clone(
+            text=text,
+            language="English",
+            voice_clone_prompt=self.voice_prompt,
+        )
+        sf.write(raw_wav, wavs[0], sr)
+
+        audio_rvc, sr_rvc = self.rvc.generate_from_cache(
+            audio_data=str(raw_wav), tag=self.agent
+        )
+        sf.write(rvc_wav, audio_rvc, sr_rvc)
+        return rvc_wav, sr_rvc

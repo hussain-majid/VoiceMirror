@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+assets/
+outputs/
+*.wav
+*.mp3
+dist/
+build/
+*.spec
+.DS_Store
