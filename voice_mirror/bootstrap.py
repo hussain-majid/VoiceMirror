@@ -45,7 +45,14 @@ else:
 ROOT = BUNDLE_DIR  # back-compat name used by install.py / launcher
 
 # --- where the runtime (.venv) lives, persistently ---
-if getattr(sys, "frozen", False):
+# First: the launcher (frozen exe) passes VOICEMIRROR_DATA_DIR to its
+# child venv python, which is NOT frozen — without this, the child would
+# see frozen == False and put .venv back in the temp _MEI folder.
+_env_data_dir = os.environ.get("VOICEMIRROR_DATA_DIR")
+if _env_data_dir:
+    APP_DATA_DIR = Path(_env_data_dir)
+    VENV_DIR = APP_DATA_DIR / ".venv"
+elif getattr(sys, "frozen", False):
     if platform.system() == "Darwin":
         APP_DATA_DIR = Path.home() / "Library" / "Application Support" / "VoiceMirror"
     elif platform.system() == "Windows":
@@ -228,6 +235,7 @@ def launch_app() -> int:
         return 0
     env = dict(os.environ)
     env["VOICEMIRROR_BOOTSTRAPPED"] = "1"
+    env["VOICEMIRROR_DATA_DIR"] = str(APP_DATA_DIR)
     env["PYTHONPATH"] = str(BUNDLE_DIR) + os.pathsep + env.get("PYTHONPATH", "")
     r = subprocess.run([str(vp), str(BUNDLE_DIR / "install.py")], env=env)
     return r.returncode

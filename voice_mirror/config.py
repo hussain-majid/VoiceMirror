@@ -14,7 +14,12 @@ from pathlib import Path
 #   macOS:   ~/Library/Application Support/VoiceMirror
 #   Windows: %APPDATA%/VoiceMirror
 #   Linux:   ~/.local/share/VoiceMirror
-if getattr(sys, "frozen", False):
+if _env_data_dir := os.environ.get("VOICEMIRROR_DATA_DIR"):
+    # Passed by the frozen launcher to its (unfrozen) venv python child.
+    # Without this, the child sees frozen == False and puts assets back
+    # in the temp _MEI folder, which is deleted on exit.
+    BASE_DIR = Path(_env_data_dir)
+elif getattr(sys, "frozen", False):
     _system = platform.system()
     if _system == "Darwin":
         BASE_DIR = Path.home() / "Library" / "Application Support" / "VoiceMirror"
