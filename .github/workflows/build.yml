@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.12"]
@@ -25,13 +26,15 @@ jobs:
           python -m pip install -U pip
           pip install -r requirements.txt pyinstaller
       - name: Syntax check
-        run: python -m py_compile voice_mirror/*.py characters.py download_assets.py test_clone.py
+        run: python -m compileall -q voice_mirror characters.py download_assets.py test_clone.py
       - name: Build executable
-        run: pyinstaller --onefile --windowed --name VoiceMirror voice_mirror/app.py
+        run: pyinstaller VoiceMirror.spec
+      - name: Package artifact
+        run: python -c "import os, shutil; os.makedirs('release', exist_ok=True); shutil.make_archive('release/VoiceMirror-${{ matrix.os }}', 'zip', 'dist', 'VoiceMirror')"
       - uses: actions/upload-artifact@v4
         with:
           name: VoiceMirror-${{ matrix.os }}
-          path: dist/
+          path: release/
 
   release:
     needs: build
@@ -42,13 +45,13 @@ jobs:
         with:
           path: artifacts
       - name: List built files
-        run: find artifacts -type f | head -20
+        run: find artifacts -type f
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**/*
+          files: artifacts/**/*.zip
           body: |
             VoiceMirror — Clone Any Voice. Any voice. One sample. Same to same.
 
-            Download the file for your system, run it, pick a character, and start speaking.
+            Download the zip for your system, extract it, run VoiceMirror, pick a character, and start speaking.
             No Python or terminal needed for the packaged version.
           draft: false
