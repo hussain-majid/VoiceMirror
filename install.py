@@ -18,7 +18,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from voice_mirror.bootstrap import (  # noqa: E402
-    current_os, ensure_runtime, find_python, has_nvidia_gpu, runtime_ready,
+    child_env, current_os, ensure_runtime, find_python, has_nvidia_gpu,
+    runtime_ready,
 )
 
 if __name__ == "__main__":
@@ -44,6 +45,9 @@ if __name__ == "__main__":
         from voice_mirror.app import main
         main()
     else:
-        env = dict(os.environ)
-        env["PYTHONPATH"] = str(Path(__file__).resolve().parent) + os.pathsep + env.get("PYTHONPATH", "")
+        # Strip PyInstaller's TCL_LIBRARY/TK_LIBRARY (see child_env):
+        # the venv python must use its own Tcl, not the bundle's Tcl 9.
+        env = child_env({
+            "PYTHONPATH": str(Path(__file__).resolve().parent) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+        })
         sys.exit(subprocess.run([str(vp), str(Path(__file__).resolve())], env=env).returncode)

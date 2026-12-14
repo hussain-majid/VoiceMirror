@@ -74,6 +74,26 @@ def log(msg: str):
     print(f"[VoiceMirror] {msg}", flush=True)
 
 
+def child_env(extra: dict | None = None) -> dict:
+    """Env for spawning the venv python.
+
+    The frozen launcher runs with PyInstaller's bundled Tcl/Tk (9.0.4),
+    and the bootloader sets TCL_LIBRARY/TK_LIBRARY to its temp bundle
+    folder. The child is a NORMAL python (e.g. uv's Python 3.12, whose
+    _tkinter is built against Tcl 8.6.16) — if it inherits those vars it
+    tries to load Tcl 9.0.4's init.tcl and dies with:
+        _tkinter.TclError: version conflict for package "Tcl":
+        have 9.0.4, need exactly 8.6.16
+    So strip them: the child then finds its OWN Tcl, as it should.
+    """
+    env = dict(os.environ)
+    for var in ("TCL_LIBRARY", "TK_LIBRARY", "TCLLIBPATH"):
+        env.pop(var, None)
+    if extra:
+        env.update(extra)
+    return env
+
+
 def current_os() -> str:
     return platform.system()  # "Windows", "Linux", "Darwin"
 
@@ -233,9 +253,10 @@ def launch_app() -> int:
         from voice_mirror.app import main
         main()
         return 0
-    env = dict(os.environ)
-    env["VOICEMIRROR_BOOTSTRAPPED"] = "1"
-    env["VOICEMIRROR_DATA_DIR"] = str(APP_DATA_DIR)
-    env["PYTHONPATH"] = str(BUNDLE_DIR) + os.pathsep + env.get("PYTHONPATH", "")
+    env = child_env({
+        "VOICEMIRROR_BOOTSTRAPPED": "1",
+        "VOICEMIRROR_DATA_DIR": str(APP_DATA_DIR),
+        "PYTHONPATH": str(BUNDLE_DIR) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+    })
     r = subprocess.run([str(vp), str(BUNDLE_DIR / "install.py")], env=env)
     return r.returncode

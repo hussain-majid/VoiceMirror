@@ -30,7 +30,7 @@ else:
 
 sys.path.insert(0, str(ROOT))
 
-from voice_mirror.bootstrap import APP_DATA_DIR, BUNDLE_DIR, ensure_runtime, has_nvidia_gpu  # noqa: E402
+from voice_mirror.bootstrap import APP_DATA_DIR, BUNDLE_DIR, child_env, ensure_runtime, has_nvidia_gpu  # noqa: E402
 
 ROOT = BUNDLE_DIR
 
@@ -80,12 +80,13 @@ def main():
     # install.py lives in BUNDLE_DIR (the temp _MEIPASS folder when frozen),
     # NOT next to the file the user double-clicked — that was the v0.1.7 bug.
     import subprocess
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
-    # The child is a NORMAL venv python, not the frozen exe, so it cannot
-    # see sys.frozen — pass the persistent data dir explicitly, or the
-    # child would think it is unfrozen and put .venv/assets back in _MEI.
-    env["VOICEMIRROR_DATA_DIR"] = str(APP_DATA_DIR)
+    # Strip PyInstaller's TCL_LIBRARY/TK_LIBRARY (Tcl 9.0.4): the child is
+    # a normal python whose _tkinter needs its own Tcl (8.6.16) — inheriting
+    # them crashes tk.Tk() with a Tcl version conflict. See child_env().
+    env = child_env({
+        "PYTHONPATH": str(ROOT) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+        "VOICEMIRROR_DATA_DIR": str(APP_DATA_DIR),
+    })
     return subprocess.run([str(vp), str(ROOT / "install.py")], env=env).returncode
 
 
