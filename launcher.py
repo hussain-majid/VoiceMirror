@@ -13,24 +13,26 @@ not in the download. Instead, on first run it:
 
 Next runs: the runtime is already there, so it just opens the app window.
 """
+import os
 import sys
 import tkinter as tk
 from pathlib import Path
 
-# When frozen by PyInstaller, the source lives next to the exe / .app.
-# When run from source, it lives next to this file's repo root.
+# The bundled files live in _MEIPASS when frozen (a temp folder PyInstaller
+# deletes on exit), or next to this file from source. bootstrap.py works
+# out the right folder — use ITS answer, never sys.executable, because
+# for a --onefile app sys.executable points at the temp extracted binary
+# while the file the user double-clicked lives somewhere else entirely.
 if getattr(sys, "frozen", False):
-    ROOT = Path(sys.executable).resolve().parent
-    # macOS .app: executable is VoiceMirror.app/Contents/MacOS/VoiceMirror,
-    # so go up to the folder that holds the .app.
-    if ROOT.name == "MacOS":
-        ROOT = ROOT.parent.parent.parent
+    ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.argv[0]).resolve().parent))
 else:
     ROOT = Path(__file__).resolve().parent
 
 sys.path.insert(0, str(ROOT))
 
-from voice_mirror.bootstrap import ensure_runtime, has_nvidia_gpu  # noqa: E402
+from voice_mirror.bootstrap import BUNDLE_DIR, ensure_runtime, has_nvidia_gpu  # noqa: E402
+
+ROOT = BUNDLE_DIR
 
 
 def main():
@@ -75,8 +77,12 @@ def main():
         root.destroy()
 
     # Launch the real GUI inside the venv python.
+    # install.py lives in BUNDLE_DIR (the temp _MEIPASS folder when frozen),
+    # NOT next to the file the user double-clicked — that was the v0.1.7 bug.
     import subprocess
-    return subprocess.run([str(vp), str(ROOT / "install.py")]).returncode
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    return subprocess.run([str(vp), str(ROOT / "install.py")], env=env).returncode
 
 
 if __name__ == "__main__":

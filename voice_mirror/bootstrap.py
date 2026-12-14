@@ -1,6 +1,6 @@
 """VoiceMirror bootstrap — small download, smart install.
 
-This is the whole idea behind the v0.1.4 installer:
+This is the whole idea behind the v0.1.4+ installer:
   1. The download is tiny — just source code, no torch, no models.
   2. On first run this file checks the machine:
        - Windows / Linux / macOS?
@@ -10,11 +10,24 @@ This is the whole idea behind the v0.1.4 installer:
        - GPU machine -> torch with CUDA (cu128, ~2-4 GB, fast on GPU)
        - CPU machine -> torch CPU-only (~200 MB, small, slower)
      plus the rest of requirements.txt (no torch in that file).
-  4. Everything goes into .venv next to the app. Next run, if the
-     marker file matches this machine, it just launches — no reinstall.
+  4. Everything goes into a PERSISTENT per-user folder, so it is
+     installed once and reused on every later run.
 
 Stdlib only. It must run BEFORE torch / whisper / anything heavy
 is imported, because those are exactly what it installs.
+
+Why two folders? A PyInstaller --onefile app extracts itself to a
+TEMP folder (_MEIPASS, e.g. /private/var/folders/.../_MEIxxxx) that
+macOS/Windows DELETES when the app quits. Anything installed there
+would be lost, and the app would re-download everything on every
+launch. So:
+  - BUNDLE_DIR = where the app's own files live right now
+    (the temp _MEIPASS folder when frozen, the repo folder from source).
+  - APP_DATA_DIR = where the .venv lives, forever:
+      macOS:   ~/Library/Application Support/VoiceMirror
+      Windows: %APPDATA%/VoiceMirror
+      Linux:   ~/.local/share/VoiceMirror
+      (from source: the repo folder, so .venv stays next to the code)
 """
 import json
 import os
@@ -24,9 +37,27 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-VENV_DIR = ROOT / ".venv"
-MARKER = ROOT / ".venv" / "voicemirror-runtime.json"
+# --- where the bundled files are (code, requirements.txt, install.py) ---
+if getattr(sys, "frozen", False):
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.argv[0]).resolve().parent))
+else:
+    BUNDLE_DIR = Path(__file__).resolve().parent.parent
+ROOT = BUNDLE_DIR  # back-compat name used by install.py / launcher
+
+# --- where the runtime (.venv) lives, persistently ---
+if getattr(sys, "frozen", False):
+    if platform.system() == "Darwin":
+        APP_DATA_DIR = Path.home() / "Library" / "Application Support" / "VoiceMirror"
+    elif platform.system() == "Windows":
+        APP_DATA_DIR = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "VoiceMirror"
+    else:
+        APP_DATA_DIR = Path.home() / ".local" / "share" / "VoiceMirror"
+    VENV_DIR = APP_DATA_DIR / ".venv"
+else:
+    APP_DATA_DIR = BUNDLE_DIR
+    VENV_DIR = BUNDLE_DIR / ".venv"
+
+MARKER = VENV_DIR / "voicemirror-runtime.json"
 
 TORCH_GPU_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
@@ -44,7 +75,6 @@ def has_nvidia_gpu() -> bool:
     """True only if an NVIDIA GPU is actually usable on this machine."""
     if current_os() == "Darwin":
         return False  # macOS has no NVIDIA GPU support
-    # 1. nvidia-smi is the reliable check on both Windows and Linux.
     smi = shutil.which("nvidia-smi")
     if smi:
         try:
@@ -56,7 +86,6 @@ def has_nvidia_gpu() -> bool:
                 return True
         except Exception:
             pass
-    # 2. Linux fallbacks, in case nvidia-smi is not on PATH.
     if current_os() == "Linux":
         if Path("/proc/driver/nvidia/version").exists():
             log("GPU found: /proc/driver/nvidia/version exists")
@@ -115,7 +144,6 @@ def runtime_ready(gpu: bool) -> bool:
         if info.get("gpu") != gpu:
             log("GPU/CPU changed since last install — will reinstall torch.")
             return False
-        # Quick import check, using the venv python itself.
         r = subprocess.run(
             [str(venv_python()), "-c",
              "import torch, faster_whisper, librosa; print('ok')"],
@@ -130,8 +158,10 @@ def install_runtime(gpu: bool, python_cmd: str) -> bool:
     """Create .venv and install torch (GPU or CPU) + the rest."""
     mode = "GPU (CUDA cu128)" if gpu else "CPU-only"
     log(f"Installing runtime — {mode} — this is a one-time download.")
+    log(f"Runtime folder: {VENV_DIR}")
     if VENV_DIR.exists():
         shutil.rmtree(VENV_DIR)
+    VENV_DIR.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run([python_cmd, "-m", "venv", str(VENV_DIR)])
     if r.returncode != 0:
         log("ERROR: could not create .venv. Install Python 3.12 first.")
@@ -153,7 +183,7 @@ def install_runtime(gpu: bool, python_cmd: str) -> bool:
             return False
     log("Downloading the other libraries…")
     r = subprocess.run([vp, "-m", "pip", "install", "-r",
-                        str(ROOT / "requirements.txt")])
+                        str(BUNDLE_DIR / "requirements.txt")])
     if r.returncode != 0:
         log("ERROR: requirements install failed.")
         return False
@@ -185,7 +215,6 @@ def ensure_runtime() -> Path | None:
 
 def launch_app() -> int:
     """Ensure runtime, then run the GUI in the venv python. Returns exit code."""
-    # If we are ALREADY the venv python and the runtime is ready, just run.
     if sys.prefix == str(VENV_DIR) and runtime_ready(has_nvidia_gpu()):
         from voice_mirror.app import main
         main()
@@ -197,8 +226,8 @@ def launch_app() -> int:
         from voice_mirror.app import main
         main()
         return 0
-    # Re-launch ourselves under the venv python, so the GUI gets the deps.
     env = dict(os.environ)
     env["VOICEMIRROR_BOOTSTRAPPED"] = "1"
-    r = subprocess.run([str(vp), str(ROOT / "install.py")], env=env)
+    env["PYTHONPATH"] = str(BUNDLE_DIR) + os.pathsep + env.get("PYTHONPATH", "")
+    r = subprocess.run([str(vp), str(BUNDLE_DIR / "install.py")], env=env)
     return r.returncode

@@ -25,6 +25,10 @@ computer and downloads only what that computer needs:
 
 Then the app window opens. Next time, it just opens.
 You need Python 3.12 installed first (on Windows, tick "Add to PATH").
+The one-time runtime it downloads lives in a permanent folder on your
+computer (macOS: `~/Library/Application Support/VoiceMirror`,
+Windows: `%APPDATA%/VoiceMirror`, Linux: `~/.local/share/VoiceMirror`),
+so it is installed once, not on every launch.
 
 ### From source (same smart install)
 

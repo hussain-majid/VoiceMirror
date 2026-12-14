@@ -1,11 +1,31 @@
 """All tunables for VoiceMirror in one place. Cross-platform: Linux, macOS, Windows."""
 
+import os
 import platform
+import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# BASE_DIR is where downloaded character files (assets/) and generated
+# audio (outputs/) live. It MUST be persistent.
+# From source: the repo folder. When frozen (PyInstaller --onefile):
+# __file__ points inside PyInstaller's TEMP folder (_MEIPASS), which is
+# DELETED when the app quits — so assets/outputs would vanish on every
+# launch. Use the same per-user folder as bootstrap.py instead:
+#   macOS:   ~/Library/Application Support/VoiceMirror
+#   Windows: %APPDATA%/VoiceMirror
+#   Linux:   ~/.local/share/VoiceMirror
+if getattr(sys, "frozen", False):
+    _system = platform.system()
+    if _system == "Darwin":
+        BASE_DIR = Path.home() / "Library" / "Application Support" / "VoiceMirror"
+    elif _system == "Windows":
+        BASE_DIR = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "VoiceMirror"
+    else:
+        BASE_DIR = Path.home() / ".local" / "share" / "VoiceMirror"
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
 ASSETS_DIR = BASE_DIR / "assets"
-ASSETS_DIR.mkdir(exist_ok=True)
+ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Default character — changed from the GUI dropdown. See characters.py for all 26.
 AGENT = "clove"

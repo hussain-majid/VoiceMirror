@@ -38,9 +38,12 @@ if __name__ == "__main__":
         sys.exit(0)
 
     # Launch the GUI under the venv python.
+    import os
     import subprocess
     if Path(sys.executable).resolve() == vp.resolve():
         from voice_mirror.app import main
         main()
     else:
-        sys.exit(subprocess.run([str(vp), str(Path(__file__).resolve())]).returncode)
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parent) + os.pathsep + env.get("PYTHONPATH", "")
+        sys.exit(subprocess.run([str(vp), str(Path(__file__).resolve())], env=env).returncode)
