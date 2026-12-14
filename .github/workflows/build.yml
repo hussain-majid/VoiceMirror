@@ -1,13 +1,14 @@
 name: Build VoiceMirror
 
-# v0.1.4+: the release is a SMALL installer, not a giant bundled exe.
-#   - Download is just source code (~2-3 MB), no torch, no models.
-#   - On first run, voice_mirror/bootstrap.py checks the machine:
-#       Windows / Linux with NVIDIA GPU -> downloads CUDA torch (cu128)
-#       No GPU / macOS               -> downloads CPU-only torch
-#     then installs the rest of requirements.txt into .venv and launches.
-#   - That is why there is ONE universal zip for all OSes now, and no
-#     2 GB split files, no per-OS PyInstaller builds.
+# v0.1.7+: ONE direct running file per OS — NO zip.
+#   - Windows -> VoiceMirror-Windows.exe  (download, double-click)
+#   - macOS   -> VoiceMirror-macOS        (download, double-click)
+#   - Linux   -> VoiceMirror-Linux        (download, run)
+# PyInstaller --onefile builds a single file for each OS.
+# Each file is a SMALL launcher only (no torch, no models bundled).
+# When the user opens it, voice_mirror/bootstrap.py checks THAT machine
+# and downloads only what it needs: CUDA torch if it has an NVIDIA GPU,
+# CPU-only torch if not, then opens the app window.
 on:
   push:
     tags: ["v*"]
@@ -18,31 +19,41 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.12"]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Syntax check
-        run: python -m compileall voice_mirror characters.py download_assets.py test_clone.py install.py launch.py
-      - name: Check GPU detection (CPU machine in CI)
-        run: python install.py --check
-      - name: Package small installer zip
+          python-version: ${{ matrix.python-version }}
+      - name: Install only PyInstaller (no torch — the launcher downloads it on first run)
         run: |
-          chmod +x VoiceMirror.sh run.sh
-          zip -r VoiceMirror-Setup.zip \
-            voice_mirror characters.py CHARACTERS.md README.md LICENSE \
-            install.py launch.py requirements.txt pyproject.toml \
-            download_assets.py test_clone.py TEST_SUBJECT.md \
-            run.sh run.bat VoiceMirror.sh VoiceMirror.bat \
-            scripts \
-            -x "*/__pycache__/*" -x "*.pyc"
-          ls -lh VoiceMirror-Setup.zip
+          python -m pip install -U pip
+          pip install pyinstaller
+      - name: Syntax check
+        run: python -m compileall voice_mirror characters.py download_assets.py test_clone.py install.py launch.py launcher.py
+      - name: Build single-file launcher
+        run: pyinstaller VoiceMirror.spec
+      - name: Rename for its OS
+        shell: bash
+        run: |
+          ls -lh dist/
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            mv dist/VoiceMirror.exe VoiceMirror-Windows.exe
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            mv dist/VoiceMirror VoiceMirror-macOS
+          else
+            mv dist/VoiceMirror VoiceMirror-Linux
+          fi
+          ls -lh VoiceMirror-*
       - uses: actions/upload-artifact@v4
         with:
-          name: VoiceMirror-Setup
-          path: "VoiceMirror-Setup.zip"
+          name: VoiceMirror-${{ matrix.os }}
+          path: "VoiceMirror-*"
 
   release:
     needs: build
@@ -60,15 +71,16 @@ jobs:
           body: |
             VoiceMirror — Clone Any Voice. Any voice. One sample. Same to same.
 
-            **Small download, smart install.** Download VoiceMirror-Setup.zip
-            (a few MB) for any system — Windows, Linux or macOS — unzip it,
-            then double-click VoiceMirror (Windows) or run ./VoiceMirror.sh
-            (Linux / macOS).
+            Download the ONE file for YOUR system — no zip, no unzipping:
+            - Windows: VoiceMirror-Windows.exe — double-click it
+            - macOS: VoiceMirror-macOS — double-click it
+            - Linux: VoiceMirror-Linux — run it
 
-            First run it checks your machine and downloads ONLY what you need:
+            Small download. First time you open it, it checks your computer
+            and downloads only what that computer needs:
             - NVIDIA GPU (Windows / Linux) -> CUDA torch, fast on GPU
             - No GPU / macOS -> CPU-only torch, small download
-            Then it opens the app. Next runs just open the app.
+            Then the app window opens. Next time, it just opens.
 
             You need Python 3.12 installed first (tick "Add to PATH" on Windows).
             Voice models (~2 GB) still download on first use, from inside the app.

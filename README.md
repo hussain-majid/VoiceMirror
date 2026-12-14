@@ -9,20 +9,21 @@ that character, not you.
 
 Works on **Ubuntu / Linux, macOS, and Windows**.
 
-## Quick start — download the small installer
+## Quick start — download the ONE file for YOUR system
 
-Download **VoiceMirror-Setup.zip** from
-[Releases](https://github.com/hussain-majid/VoiceMirror/releases)
-(a few MB — same file for Windows, Linux and macOS), unzip it, then:
+From [Releases](https://github.com/hussain-majid/VoiceMirror/releases),
+download the single running file for your computer — no zip, no unzipping:
 
-- **Windows:** double-click `VoiceMirror.bat`
-- **Linux / macOS:** run `./VoiceMirror.sh`
+- **Windows:** `VoiceMirror-Windows.exe` — double-click it
+- **macOS:** `VoiceMirror-macOS` — double-click it
+- **Linux:** `VoiceMirror-Linux` — run it
 
-First run it checks your machine and downloads only what you need:
+Each one is a small single file. First time you open it, it checks your
+computer and downloads only what that computer needs:
 - **NVIDIA GPU (Windows / Linux)** → CUDA torch, fast on GPU
 - **No GPU / macOS** → CPU-only torch, small download
 
-Then it opens the app. Next runs just open the app, no reinstall.
+Then the app window opens. Next time, it just opens.
 You need Python 3.12 installed first (on Windows, tick "Add to PATH").
 
 ### From source (same smart install)

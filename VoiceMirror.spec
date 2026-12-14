@@ -1,19 +1,33 @@
-# PyInstaller spec for VoiceMirror — builds a double-clickable app.
+# PyInstaller spec for VoiceMirror — ONE single running file, no zip.
 #   pip install pyinstaller
 #   pyinstaller VoiceMirror.spec
-# Output: dist/VoiceMirror / dist/VoiceMirror.exe
-# First run of the built app still downloads models (~2 GB) from the GUI.
+# Output (single file, no folder):
+#   Windows: dist/VoiceMirror.exe
+#   macOS:   dist/VoiceMirror
+#   Linux:   dist/VoiceMirror
+#
+# This bundles ONLY the launcher (stdlib + tkinter + our source).
+# torch, whisper, Qwen, RVC are NOT bundled — the launcher downloads
+# the right torch for THIS machine on first run (see
+# voice_mirror/bootstrap.py). That is why the file is small (~30 MB)
+# and each OS gets its own direct download, no zip to unzip.
 block_cipher = None
 
 a = Analysis(
-    ["launch.py"],
+    ["launcher.py"],
     pathex=[],
     binaries=[],
-    datas=[("characters.py", "."), ("scripts", "scripts")],
-    hiddenimports=["voice_mirror.app", "voice_mirror.transcribe", "voice_mirror.tts_rvc"],
+    datas=[("voice_mirror", "voice_mirror"),
+           ("characters.py", "."),
+           ("install.py", "."),
+           ("requirements.txt", "."),
+           ("scripts", "scripts")],
+    hiddenimports=["voice_mirror.bootstrap"],
     hookspath=[],
     runtime_hooks=[],
-    excludes=[],
+    excludes=["torch", "faster_whisper", "librosa", "soundfile",
+              "infer_rvc_python", "qwen_tts", "numpy", "scipy",
+              "transformers", "huggingface_hub"],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,
@@ -23,8 +37,9 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 exe = EXE(
     pyz,
     a.scripts,
+    a.binaries,
+    a.datas,
     [],
-    exclude_binaries=True,
     name="VoiceMirror",
     debug=False,
     bootloader_ignore_signals=False,
@@ -33,4 +48,3 @@ exe = EXE(
     console=False,  # no terminal window — GUI only
     disable_windowed_traceback=False,
 )
-coll = COLLECT(exe, a.binaries, a.zipfiles, a.datas, strip=False, upx=True, name="VoiceMirror")
