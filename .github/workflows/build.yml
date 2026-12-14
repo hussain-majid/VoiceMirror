@@ -39,10 +39,22 @@ jobs:
         run: |
           Get-ChildItem dist/
           Compress-Archive -Path dist -DestinationPath VoiceMirror-Windows.zip
+      - name: Split large zips (GitHub release limit is 2 GB per file)
+        shell: bash
+        run: |
+          for f in *.zip; do
+            size=$(stat -c%s "$f" 2>/dev/null || stat -f%z "$f")
+            if [ "$size" -gt 1900000000 ]; then
+              echo "Splitting $f ($size bytes) into 1.8 GB parts..."
+              split -b 1800M "$f" "$f."
+              rm "$f"
+            fi
+          done
+          ls -lh *.zip* || true
       - uses: actions/upload-artifact@v4
         with:
           name: VoiceMirror-${{ matrix.os }}
-          path: "*.zip"
+          path: "*.zip*"
 
   release:
     needs: build
@@ -56,10 +68,16 @@ jobs:
         run: find artifacts -type f | head -20
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/**/*.zip
+          files: artifacts/**/*
           body: |
             VoiceMirror — Clone Any Voice. Any voice. One sample. Same to same.
 
             Download the file for your system, run it, pick a character, and start speaking.
             No Python or terminal needed for the packaged version.
+
+            Linux note: the Linux download is split into parts because GitHub
+            limits a release file to 2 GB. Download all the
+            VoiceMirror-Linux.zip.aa / .ab / .ac parts, then join them:
+            cat VoiceMirror-Linux.zip.* > VoiceMirror-Linux.zip
+            then unzip VoiceMirror-Linux.zip
           draft: false
