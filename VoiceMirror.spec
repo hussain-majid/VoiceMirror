@@ -22,6 +22,7 @@ a = Analysis(
            ("install.py", "."),
            ("download_assets.py", "."),
            ("requirements.txt", "."),
+           ("version.txt", "."),
            ("scripts", "scripts")],
     hiddenimports=["voice_mirror.bootstrap", "download_assets", "characters"],
     hookspath=[],

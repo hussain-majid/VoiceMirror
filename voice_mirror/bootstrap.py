@@ -29,12 +29,15 @@ launch. So:
       Linux:   ~/.local/share/VoiceMirror
       (from source: the repo folder, so .venv stays next to the code)
 """
+import hashlib
 import json
 import os
 import platform
 import shutil
 import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
 # --- where the bundled files are (code, requirements.txt, install.py) ---
@@ -65,6 +68,17 @@ else:
     VENV_DIR = BUNDLE_DIR / ".venv"
 
 MARKER = VENV_DIR / "voicemirror-runtime.json"
+
+# --- auto-update (v0.1.17): the packaged binary has no updater built in
+# before this version, so this is the last binary users ever need to
+# download by hand. On every launch (frozen only) the launcher checks
+# GitHub's latest Release tag; if it is NEWER than the code already
+# running, it downloads the tiny source archive (~200 KB — video/ is
+# NOT tracked in the repo, so the archive is just code) into
+# APP_DATA_DIR/app and runs that instead. Users only get code from a
+# published Release, never from untested main commits.
+GITHUB_REPO = "hussain-majid/VoiceMirror"
+APP_CODE_DIR = APP_DATA_DIR / "app"
 
 TORCH_GPU_INDEX = "https://download.pytorch.org/whl/cu128"
 TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
@@ -263,10 +277,134 @@ def launch_app() -> int:
         from voice_mirror.app import main
         main()
         return 0
+    code_dir = sync_latest_code()
+    sync_requirements(code_dir, vp)
     env = child_env({
         "VOICEMIRROR_BOOTSTRAPPED": "1",
         "VOICEMIRROR_DATA_DIR": str(APP_DATA_DIR),
-        "PYTHONPATH": str(BUNDLE_DIR) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+        "PYTHONPATH": str(code_dir) + os.pathsep + os.environ.get("PYTHONPATH", ""),
     })
-    r = subprocess.run([str(vp), str(BUNDLE_DIR / "install.py")], env=env)
+    r = subprocess.run([str(vp), str(code_dir / "install.py")], env=env)
     return r.returncode
+
+
+def _parse_version(tag: str) -> tuple[int, ...]:
+    """'v0.1.17' -> (0, 1, 17). Unparseable tags sort as (0,) — never an upgrade."""
+    try:
+        return tuple(int(x) for x in tag.strip().lstrip("vV").split("."))
+    except Exception:  # noqa: BLE001
+        return (0,)
+
+
+def _bundled_version() -> str:
+    """Version baked into the binary (version.txt next to the repo root)."""
+    for cand in (BUNDLE_DIR / "version.txt", APP_CODE_DIR / ".voicemirror-version"):
+        try:
+            if cand.exists():
+                return cand.read_text().strip()
+        except Exception:  # noqa: BLE001
+            pass
+    return ""
+
+
+def sync_latest_code(say=log) -> Path:
+    """Download the latest GitHub Release source into APP_DATA_DIR/app.
+
+    Returns the code directory to run (APP_CODE_DIR if available, else BUNDLE_DIR).
+    Safe offline: falls back to existing local code on any network error.
+    Never downgrades: only updates when the latest Release tag is NEWER
+    than both the bundled version and the version already downloaded.
+    That matters because the latest Release can lag the binary — e.g. a
+    v0.1.16 binary must not "update" itself back to the v0.1.14 release.
+    """
+    if not getattr(sys, "frozen", False):
+        return BUNDLE_DIR  # running from a local git clone / source
+
+    version_file = APP_CODE_DIR / ".voicemirror-version"
+    current_ver = version_file.read_text().strip() if version_file.exists() else ""
+    # First run: the bundled code is the baseline — never go below it.
+    baseline = current_ver or _bundled_version()
+
+    try:
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest",
+            headers={"User-Agent": "VoiceMirror-Updater"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            latest_tag = json.loads(resp.read().decode("utf-8"))["tag_name"]
+    except Exception:
+        return APP_CODE_DIR if (APP_CODE_DIR / "install.py").exists() else BUNDLE_DIR
+
+    if latest_tag == current_ver and (APP_CODE_DIR / "install.py").exists():
+        return APP_CODE_DIR
+    if baseline and _parse_version(latest_tag) <= _parse_version(baseline):
+        return APP_CODE_DIR if (APP_CODE_DIR / "install.py").exists() else BUNDLE_DIR
+
+    say(f"Updating VoiceMirror to {latest_tag}…")
+    tmp_zip = APP_DATA_DIR / "update.zip"
+    stage_dir = APP_DATA_DIR / "app_stage"
+    old_dir = APP_DATA_DIR / "app_old"
+    swapped = False
+    try:
+        zip_url = f"https://github.com/{GITHUB_REPO}/archive/refs/tags/{latest_tag}.zip"
+        req = urllib.request.Request(zip_url, headers={"User-Agent": "VoiceMirror-Updater"})
+        tmp_zip.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_zip, "wb") as f:
+            shutil.copyfileobj(resp, f)
+
+        if stage_dir.exists():
+            shutil.rmtree(stage_dir)
+        with zipfile.ZipFile(tmp_zip) as zf:
+            # Zip-slip guard: GitHub archives are trusted, but never let
+            # an entry escape the staging folder.
+            for member in zf.infolist():
+                if (stage_dir / member.filename).resolve().is_relative_to(stage_dir.resolve()):
+                    zf.extract(member, stage_dir)
+                else:
+                    raise RuntimeError(f"Unsafe entry in update archive: {member.filename}")
+
+        # GitHub zips wrap files in a single top-level folder (VoiceMirror-x.y.z/)
+        extracted_root = next(p for p in stage_dir.iterdir() if p.is_dir())
+        if not (extracted_root / "install.py").exists():
+            raise RuntimeError("Update archive missing install.py")
+
+        if old_dir.exists():
+            shutil.rmtree(old_dir)
+        if APP_CODE_DIR.exists():
+            APP_CODE_DIR.rename(old_dir)
+        extracted_root.rename(APP_CODE_DIR)
+        swapped = True
+        version_file.write_text(latest_tag)
+        shutil.rmtree(old_dir, ignore_errors=True)
+        say(f"Updated to {latest_tag}.")
+        return APP_CODE_DIR
+    except Exception as e:  # noqa: BLE001
+        # If we already swapped the old code away, put it back.
+        if swapped and old_dir.exists() and not APP_CODE_DIR.exists():
+            old_dir.rename(APP_CODE_DIR)
+        say(f"Update skipped ({e}) — using current version.")
+        return APP_CODE_DIR if (APP_CODE_DIR / "install.py").exists() else BUNDLE_DIR
+    finally:
+        tmp_zip.unlink(missing_ok=True)
+        shutil.rmtree(stage_dir, ignore_errors=True)
+
+
+def sync_requirements(code_dir: Path, vp: Path, say=log):
+    """Re-run pip install only if requirements.txt changed after an OTA update."""
+    req_file = code_dir / "requirements.txt"
+    if not req_file.exists() or not MARKER.exists():
+        return
+    try:
+        info = json.loads(MARKER.read_text())
+        if not isinstance(info, dict):
+            info = {}
+    except Exception:  # noqa: BLE001
+        info = {}
+    req_hash = hashlib.sha256(req_file.read_bytes()).hexdigest()
+    if info.get("req_hash") == req_hash:
+        return
+    say("Updating libraries for new version…")
+    r = subprocess.run([str(vp), "-m", "pip", "install", "-r", str(req_file)])
+    if r.returncode == 0:
+        info["req_hash"] = req_hash
+        MARKER.write_text(json.dumps(info, indent=2))

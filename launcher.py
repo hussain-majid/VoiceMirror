@@ -30,7 +30,10 @@ else:
 
 sys.path.insert(0, str(ROOT))
 
-from voice_mirror.bootstrap import APP_DATA_DIR, BUNDLE_DIR, child_env, ensure_runtime, has_nvidia_gpu  # noqa: E402
+from voice_mirror.bootstrap import (  # noqa: E402
+    APP_DATA_DIR, BUNDLE_DIR, child_env, ensure_runtime, has_nvidia_gpu,
+    sync_latest_code, sync_requirements,
+)
 
 ROOT = BUNDLE_DIR
 
@@ -72,22 +75,32 @@ def main():
             root.mainloop()
         return 1
 
+    # Auto-update (v0.1.17): if a newer GitHub Release exists, download
+    # its tiny source archive into APP_DATA_DIR/app and run THAT code
+    # instead of the frozen bundle. Offline, or if already up to date,
+    # this just returns the existing code dir. First run (no app dir
+    # yet) returns BUNDLE_DIR, so the bundled code is the baseline.
+    say("Checking for updates…")
+    code_dir = sync_latest_code(say=say)
+    sync_requirements(code_dir, vp, say=say)
+
     say("Setup done — opening VoiceMirror…")
     if root is not None:
         root.destroy()
 
     # Launch the real GUI inside the venv python.
-    # install.py lives in BUNDLE_DIR (the temp _MEIPASS folder when frozen),
-    # NOT next to the file the user double-clicked — that was the v0.1.7 bug.
+    # install.py lives in code_dir (the auto-updated app folder, or
+    # BUNDLE_DIR on first run) — NOT in the temp _MEIPASS folder when
+    # frozen. That was the v0.1.7 bug, and the updater keeps it fixed.
     import subprocess
     # Strip PyInstaller's TCL_LIBRARY/TK_LIBRARY (Tcl 9.0.4): the child is
     # a normal python whose _tkinter needs its own Tcl (8.6.16) — inheriting
     # them crashes tk.Tk() with a Tcl version conflict. See child_env().
     env = child_env({
-        "PYTHONPATH": str(ROOT) + os.pathsep + os.environ.get("PYTHONPATH", ""),
+        "PYTHONPATH": str(code_dir) + os.pathsep + os.environ.get("PYTHONPATH", ""),
         "VOICEMIRROR_DATA_DIR": str(APP_DATA_DIR),
     })
-    return subprocess.run([str(vp), str(ROOT / "install.py")], env=env).returncode
+    return subprocess.run([str(vp), str(code_dir / "install.py")], env=env).returncode
 
 
 if __name__ == "__main__":
