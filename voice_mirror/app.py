@@ -9,6 +9,7 @@ Everything the user needs is a button in this window:
 First run: just open the app (double-click VoiceMirror / run.py) and click
 the buttons in order. No terminal, no pip, no commands.
 """
+import gc
 import os
 import queue
 import subprocess
@@ -39,6 +40,7 @@ class App:
 
         self.listening = False
         self.models = None
+        self._model_lock = threading.Lock()  # stops two threads loading models at once (OOM on 4 GB GPUs)
         self._jobs: queue.Queue = queue.Queue()
         self._counter = 0
         self.agent = tk.StringVar(value="clove")
@@ -94,6 +96,21 @@ class App:
         tk.Button(btns, text="Test Voice", width=14,
                   command=self.test_voice).pack(side=tk.LEFT, padx=4)
 
+        # --- Input mic selector ---
+        # WhatsApp Desktop on macOS hides BlackHole, so the workaround is:
+        # macOS Sound Input = BlackHole 2ch + "Use system setting" in
+        # WhatsApp. But then VoiceMirror must NOT record from the system
+        # default — lock it to your real mic here.
+        mic_row = tk.Frame(root)
+        mic_row.pack(pady=2)
+        tk.Label(mic_row, text="Input mic:").pack(side=tk.LEFT)
+        self.mic_box = ttk.Combobox(mic_row, state="readonly", width=34)
+        self.mic_box.pack(side=tk.LEFT, padx=4)
+        tk.Button(mic_row, text="↻", width=3,
+                  command=self.refresh_mic_list).pack(side=tk.LEFT)
+        self._mic_devices: list[tuple[int, str]] = []
+        self.refresh_mic_list()
+
         self.status = tk.Label(root, text="Idle.", fg="grey")
         self.status.pack()
 
@@ -103,7 +120,10 @@ class App:
                         "1. Pick a character above.\n"
                         "2. Click 'Download Character', wait for it to finish.\n"
                         "3. Click 'Setup Virtual Mic', wait for it to finish.\n"
-                        f"4. In Zoom / WhatsApp / games, pick mic: {VIRTUAL_MIC}.\n"
+                        f"4. In Zoom / Discord / games, pick mic: {VIRTUAL_MIC}.\n"
+                        "   WhatsApp Desktop on Mac hides BlackHole — in WhatsApp pick\n"
+                        "   'Use system setting', set macOS Sound Input to BlackHole 2ch,\n"
+                        "   and keep your real mic selected in 'Input mic' above.\n"
                         "5. Click 'Start Listening', speak, pause — the character speaks.\n")
 
         self.mic: MicListener | None = None
@@ -111,6 +131,36 @@ class App:
         self._worker.start()
         root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.refresh_status()
+
+    def refresh_mic_list(self):
+        """Fill the Input mic dropdown with real input devices."""
+        try:
+            import sounddevice as sd
+            devices = sd.query_devices()
+            default_in = sd.default.device[0]
+        except Exception:  # noqa: BLE001
+            self._mic_devices = []
+            self.mic_box["values"] = ["(mic list unavailable)"]
+            self.mic_box.set("(mic list unavailable)")
+            return
+        self._mic_devices = [
+            (i, d["name"]) for i, d in enumerate(devices)
+            if d["max_input_channels"] > 0
+        ]
+        names = [name for _i, name in self._mic_devices]
+        self.mic_box["values"] = names
+        # Default to the system default input mic, if it is in the list.
+        pick = next((name for i, name in self._mic_devices if i == default_in),
+                    names[0] if names else "")
+        self.mic_box.set(pick)
+
+    def _selected_mic_device(self):
+        """sounddevice device index for the chosen mic, or None (default)."""
+        name = self.mic_box.get()
+        for i, n in self._mic_devices:
+            if n == name:
+                return i
+        return None
 
     # --- logging / status ---
     def say(self, msg: str):
@@ -191,20 +241,43 @@ class App:
         if agent != self.agent.get():
             self.agent.set(agent)
             self.models = None
+            self._free_gpu_memory()  # drop the old character's models off VRAM
             self.say(f"Character changed to {name} ({agent}).")
             self.refresh_status()
 
+    @staticmethod
+    def _free_gpu_memory():
+        """Free leaked VRAM after a failed load / character change."""
+        gc.collect()
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:  # noqa: BLE001 - torch not installed yet, nothing to free
+            pass
+
     # --- models ---
     def ensure_models(self):
-        if self.models is None:
+        # Locked + double-checked: without this, Start Listening and the
+        # worker thread could both print "Loading models…" at once and
+        # load Qwen + Whisper + RVC twice onto the same small GPU (OOM).
+        with self._model_lock:
+            if self.models is not None:
+                return self.models
             agent = self.agent.get()
             self.set_status(f"Loading voice for {agent} — first time downloads models, please wait…")
             self.root.update()
             self.say(f"Loading models for {agent}…")
-            self.models = (Transcriber(), CloveVoice(agent=agent))
+            try:
+                self.models = (Transcriber(), CloveVoice(agent=agent))
+            except Exception:
+                self.models = None
+                self._free_gpu_memory()
+                raise
             self.status_models.config(text=f"Voice models: ✅ loaded for {agent}")
             self.set_status("Models ready.")
-        return self.models
+            return self.models
 
     # --- pipeline ---
     def on_sentence(self, audio: np.ndarray):
@@ -217,10 +290,27 @@ class App:
         if not self.listening:
             try:
                 self.ensure_models()
-            except Exception as e:  # noqa: BLE001
-                self.say(f"ERROR: {e}\nClick 'Download Character' first if files are missing.")
+            except FileNotFoundError as e:
+                # Only missing character files get the Download hint —
+                # the old code showed it for EVERY error, including
+                # CUDA out of memory, which sent Majid down the wrong path.
+                self.say(f"ERROR: {e}\nClick 'Download Character' first.")
                 return
-            self.mic = MicListener(on_sentence=self.on_sentence)
+            except Exception as e:  # noqa: BLE001
+                if "out of memory" in str(e).lower() or "OutOfMemoryError" in type(e).__name__:
+                    self.say(
+                        f"ERROR: CUDA out of memory — {e}\n"
+                        "Your GPU ran out of VRAM loading the voice models. "
+                        "Close other GPU apps (games, browser with hardware "
+                        "acceleration) and restart VoiceMirror, then try again."
+                    )
+                else:
+                    self.say(f"ERROR: {e}")
+                return
+            self.mic = MicListener(
+                on_sentence=self.on_sentence,
+                device=self._selected_mic_device(),
+            )
             self.mic.start()
             self.listening = True
             self.start_btn.config(text="■ Stop Listening")
@@ -254,7 +344,12 @@ class App:
                 play_to_virtual_mic(wav)
                 self.say(f"Sent to {VIRTUAL_MIC}.")
             except Exception as e:  # noqa: BLE001
-                self.say(f"ERROR: {e}")
+                if "out of memory" in str(e).lower():
+                    self._free_gpu_memory()
+                    self.say(f"ERROR: CUDA out of memory — {e}\n"
+                             "GPU ran out of VRAM. Close other GPU apps and restart VoiceMirror.")
+                else:
+                    self.say(f"ERROR: {e}")
 
     def _on_close(self):
         if self.mic:

@@ -43,6 +43,23 @@ RVC_REPO = "fox3000foxy/valorant_rvc"
 REF_DATASET = "fox3000foxy/valorant-ljspeech-piper"
 
 
+def cuda_vram_gb() -> float:
+    """Total VRAM of GPU 0 in GiB, or 0.0 if there is no CUDA GPU.
+
+    Used to keep the 3-model pipeline inside small GPUs: on a 4 GB card
+    (e.g. GTX 1650, 3.63 GiB usable) Qwen3-TTS fp16 alone takes ~1.2 GB,
+    so Whisper and RVC must stay off VRAM or the load OOMs.
+    """
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+    except Exception:  # noqa: BLE001 - no GPU / torch not ready yet
+        pass
+    return 0.0
+
+
 def agent_paths(agent: str):
     """Paths for a given character, filled in by download_assets.py --agent <name>."""
     return {
@@ -65,7 +82,7 @@ INDEX_INFLUENCE = 0.66   # 0.5-0.75 is usually the sweet spot
 
 # --- Mic / sentence detection ---
 SAMPLE_RATE = 16000      # Whisper input rate
-SILENCE_SECONDS = 0.9    # pause this long ends a sentence
+SILENCE_SECONDS = 0.5    # was 0.9 — shorter wait = sentences trigger sooner
 MIN_SPEECH_SECONDS = 0.6 # ignore shorter blips
 MAX_SPEECH_SECONDS = 20.0
 SILENCE_RMS = 0.01       # crude energy threshold; raise in noisy rooms

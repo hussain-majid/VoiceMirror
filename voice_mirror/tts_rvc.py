@@ -4,11 +4,33 @@ Same models as the Colab notebook. Loading takes a while on first run
 (model downloads); later runs use the HF cache.
 Works for any character in characters.py — pass agent="omen", "jett", etc.
 """
+import os
+
+# Must be set BEFORE torch is imported.
+# MPS fallback: any Metal op PyTorch can't run falls back to CPU instead
+# of crashing the whole generate.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+# torch 2.6+ defaults torch.load to weights_only=True, which breaks old
+# RVC .pth checkpoints. This env var restores the old behaviour for
+# callsites (like infer-rvc-python) that don't set weights_only explicitly.
+os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
+
+import numpy as np
 import torch
 import soundfile as sf
 from pathlib import Path
 
-from .config import INDEX_INFLUENCE, PITCH_SHIFT, TTS_MODEL, agent_paths
+from .config import INDEX_INFLUENCE, PITCH_SHIFT, TTS_MODEL, agent_paths, cuda_vram_gb
+
+
+def _patch_numpy_compat():
+    """numpy 2.x removed np.int / np.float / np.bool, but infer-rvc-python
+    still uses np.int (root_pipe.py). Restore the aliases so RVC doesn't
+    crash with AttributeError on numpy 2."""
+    for name, val in (("int", int), ("float", float), ("bool", bool),
+                      ("object", object), ("str", str)):
+        if not hasattr(np, name):
+            setattr(np, name, val)
 
 
 def _patch_rvc_hubert():
@@ -28,6 +50,7 @@ def _patch_rvc_hubert():
     """
     import infer_rvc_python.main as rvc_main
 
+    _patch_numpy_compat()
     if getattr(rvc_main, "_voicemirror_patched", False):
         return
 
@@ -60,14 +83,34 @@ class CloveVoice:
             raise FileNotFoundError(
                 f"No assets for '{agent}'. Run: python download_assets.py --agent {agent}"
             )
-        self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
-        print(f"Loading {TTS_MODEL} on {self.device} ...")
+        # Device: NVIDIA GPU > Apple Silicon GPU (MPS) > CPU.
+        # Old code only checked torch.cuda, so a Mac mini ran everything
+        # on CPU (0% GPU). MPS uses float16; CPU uses float32.
+        # CUDA OOM fix (2026-12-15): on a 4 GB GPU (GTX 1650 = 3.63 GiB)
+        # Qwen3-TTS fp16 alone takes ~1.2 GB. Whisper (~0.7-1 GB) and
+        # RVC/HuBERT (~1 GB) on the same card push it over the edge, so
+        # on GPUs with < 6 GB VRAM only Qwen gets the GPU — RVC stays
+        # on CPU (see rvc_cpu below). Qwen was already fp16 here; the
+        # OOM came from all three models sharing one small GPU at once.
+        vram_gb = cuda_vram_gb()
+        if torch.cuda.is_available() and vram_gb >= 3.0:
+            self.device = "cuda:0"
+            tts_dtype = torch.float16
+        elif torch.backends.mps.is_available():
+            self.device = "mps"
+            tts_dtype = torch.float16
+        else:
+            self.device = "cpu"
+            tts_dtype = torch.float32
+        if vram_gb:
+            print(f"GPU VRAM: {vram_gb:.2f} GiB")
+        print(f"Loading {TTS_MODEL} on {self.device} ({tts_dtype}) ...")
         from qwen_tts import Qwen3TTSModel
 
         self.tts = Qwen3TTSModel.from_pretrained(
             TTS_MODEL,
             device_map=self.device,
-            dtype=torch.float32,
+            dtype=tts_dtype,
             attn_implementation="sdpa",
         )
         # NOTE: do NOT add low_cpu_mem_usage=False here — transformers
@@ -94,11 +137,25 @@ class CloveVoice:
         _patch_rvc_hubert()
         from infer_rvc_python import BaseLoader
 
+        # On 4 GB GPUs, Qwen fp16 uses ~2 GB at peak; keep RVC on CPU
+        # to avoid OOM (RVC on CPU is slower per line, but it runs).
+        rvc_cpu = (self.device == "cpu") or (
+            self.device.startswith("cuda") and vram_gb < 6.0
+        )
+        print(f"RVC on {'CPU' if rvc_cpu else 'GPU'}"
+              f"{' — < 6 GB VRAM, saving GPU for Qwen' if rvc_cpu and vram_gb else ''}")
         self.rvc = BaseLoader(
-            only_cpu=(self.device == "cpu"),
+            only_cpu=rvc_cpu,
             hubert_path=None,
             rmvpe_path=None,
+            # Load HuBERT + RMVPE up front on the right device (MPS on Mac)
+            # instead of lazily on the first speak() call.
+            preload_models=True,
         )
+        # NOTE: on MPS, infer-rvc-python runs RVC in half precision
+        # (is_half=True) by default — fastest. If the RVC output sounds
+        # like static / NaNs on a Mac, uncomment the next line to force
+        # float32 on MPS:  self.rvc.config.is_half = False
         idx = str(self.rvc_index) if self.rvc_index.exists() else ""
         self.rvc.apply_conf(
             tag=agent,
