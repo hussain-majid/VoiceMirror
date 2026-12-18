@@ -7,7 +7,7 @@ speaks it in your chosen character's voice, and sends it out through a
 virtual microphone — so Zoom, WhatsApp, Discord, Valorant and CS2 all hear
 that character, not you.
 
-Works on **Ubuntu / Linux, macOS, and Windows**.
+Desktop targets are **Ubuntu / Linux, Apple Silicon Macs, and Windows**.
 
 ## Voice studio
 
@@ -39,13 +39,14 @@ From [Releases](https://github.com/hussain-majid/VoiceMirror/releases),
 download the single running file for your computer — no zip, no unzipping:
 
 - **Windows:** `VoiceMirror-Windows.exe` — double-click it
-- **macOS:** `VoiceMirror-macOS` — double-click it
+- **macOS:** `VoiceMirror-macOS` for Apple Silicon. See [Mac setup](#mac-setup) before launching.
 - **Linux:** `VoiceMirror-Linux` — run it
 
 Each one is a small single file. First time you open it, it checks your
 computer and downloads only what that computer needs:
 - **NVIDIA GPU (Windows / Linux)** → CUDA torch, fast on GPU
-- **No GPU / macOS** → CPU-only torch, small download
+- **Linux or Windows without NVIDIA** → CPU torch
+- **Apple Silicon** → matched PyTorch, TorchAudio and TorchVision versions
 
 Then the app window opens. Next time, it just opens.
 You need Python 3.12 installed first (on Windows, tick "Add to PATH").
@@ -53,6 +54,17 @@ The one-time runtime it downloads lives in a permanent folder on your
 computer (macOS: `~/Library/Application Support/VoiceMirror`,
 Windows: `%APPDATA%/VoiceMirror`, Linux: `~/.local/share/VoiceMirror`),
 so it is installed once, not on every launch.
+
+### Mac setup
+
+The Mac download targets Apple Silicon (M-series). The launcher needs Python 3.12. Install the Xcode Command Line Tools if prompted to compile Python dependencies. VoiceMirror uses [Homebrew](https://brew.sh/) to set up [SoX](https://formulae.brew.sh/formula/sox) and [BlackHole 2ch](https://formulae.brew.sh/cask/blackhole-2ch).
+
+1. For a trusted, signed download, run `chmod +x ~/Downloads/VoiceMirror-macOS` and then `~/Downloads/VoiceMirror-macOS` in Terminal. If Gatekeeper blocks a build, use a signed release or run the reviewed source with `python3.12 install.py`. Keep Gatekeeper enabled.
+2. Open **Settings → Set up virtual mic**. If Terminal approval is required, run `brew install sox` and `brew install --cask blackhole-2ch` there. Restart after installing BlackHole if it does not appear, then refresh devices.
+3. Allow microphone access when prompted. Choose a physical input in VoiceMirror and **BlackHole 2ch** as the microphone in the calling app. Keep headphones or speakers as the Mac's normal output.
+4. Try **Test voice** before joining a call. If setup fails, read the session log in Settings.
+
+Upgrading from v0.4.0 replaces the incompatible Mac torch libraries on the next requirements sync. Keep the existing VoiceMirror data folder and downloaded voices.
 
 ### Ubuntu desktop setup
 
@@ -185,3 +197,17 @@ Linux executable on every version tag (`v0.1.0`, etc.).
 - Do not use it to impersonate a real person, scam anyone, or fake evidence.
 - Game character voices are owned by their publishers. Personal use is fine;
   selling a character voice pack is not.
+
+
+### Mac release signing for maintainers
+
+The GitHub release workflow can sign the Mac executable and its embedded libraries with a Developer ID Application identity. Enable it by setting the Actions variable `SIGN_MAC_RELEASE` to `true` and configuring these **repository secrets** in GitHub Actions.
+
+| Secret | Contents |
+| --- | --- |
+| `MAC_CERTIFICATE_P12` | Base64 of a password-protected Developer ID Application certificate and private key exported as a P12 |
+| `MAC_CERTIFICATE_PASSWORD` | Password for the P12 |
+| `MAC_NOTARY_KEY` | Base64 of an App Store Connect team API private key (.p8) |
+| `MAC_KEY_ID`, `MAC_ISSUER_ID` | Key ID and issuer ID for that API key |
+
+Keep credentials out of the repository and logs. Use a trusted release branch or tag. The signing step uses a temporary keychain on a hosted Mac, submits the signed launcher to Apple, then checks the notarization result and Gatekeeper assessment. If enabled, a signing or verification failure blocks publication. Branch builds and builds with signing disabled are ad hoc and can be blocked by Gatekeeper. See [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).

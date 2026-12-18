@@ -11,6 +11,7 @@
 # the right torch for THIS machine on first run (see
 # voice_mirror/bootstrap.py). That is why the file is small (~30 MB)
 # and each OS gets its own direct download, no zip to unzip.
+import os
 import sys
 
 block_cipher = None
@@ -49,6 +50,7 @@ exe = EXE(
     a.datas,
     [],
     name="VoiceMirror",
+    codesign_identity=os.environ.get("VOICEMIRROR_SIGN_ID") if sys.platform == "darwin" else None,
     icon="assets/brand/voicemirror.ico" if sys.platform == "win32" else None,
     debug=False,
     bootloader_ignore_signals=False,

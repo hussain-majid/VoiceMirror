@@ -2,7 +2,7 @@ name: Build VoiceMirror
 
 # v0.1.7+: ONE direct running file per OS — NO zip.
 #   - Windows -> VoiceMirror-Windows.exe  (download, double-click)
-#   - macOS   -> VoiceMirror-macOS        (download, double-click)
+#   - macOS   -> VoiceMirror-macOS        (Apple Silicon)
 #   - Linux   -> VoiceMirror-Linux        (download, run)
 # PyInstaller --onefile builds a single file for each OS.
 # Each file is a SMALL launcher only (no torch, no models bundled).
@@ -29,6 +29,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
@@ -50,8 +52,33 @@ jobs:
       - name: Test Linux routing and microphone capture
         if: runner.os == 'Linux'
         run: python -m unittest discover -s tests -p test_linux_audio.py -v
+      - name: Verify Mac setup and actual RVC inference
+        if: runner.os == 'macOS'
+        timeout-minutes: 15
+        env:
+          VOICEMIRROR_DATA_DIR: ${{ runner.temp }}/VoiceMirror Data
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          python -m unittest discover -s tests -p test_mac_runtime.py -v
+          bash scripts/setup_virtual_mic_macos.sh --sox-only
+          python install.py --install
+          "$VOICEMIRROR_DATA_DIR/.venv/bin/python" tools/check_mac_audio.py
       - name: Build single-file launcher
+        if: runner.os != 'macOS'
         run: pyinstaller VoiceMirror.spec
+      - name: Build Mac launcher
+        if: runner.os == 'macOS' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
+        run: bash tools/build_macos.sh
+      - name: Build Mac release with optional Developer ID signing
+        if: runner.os == 'macOS' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        env:
+          SIGN_MAC_RELEASE: ${{ vars.SIGN_MAC_RELEASE }}
+          MAC_CERTIFICATE_P12: ${{ secrets.MAC_CERTIFICATE_P12 }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          MAC_NOTARY_KEY: ${{ secrets.MAC_NOTARY_KEY }}
+          MAC_KEY_ID: ${{ secrets.MAC_KEY_ID }}
+          MAC_ISSUER_ID: ${{ secrets.MAC_ISSUER_ID }}
+        run: bash tools/build_macos.sh
       - name: Rename for its OS
         shell: bash
         run: |
