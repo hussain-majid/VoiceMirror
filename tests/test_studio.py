@@ -230,15 +230,34 @@ class StudioTests(unittest.TestCase):
         app.navigate(1)
         app.resize(840, 660)
         self.qt.processEvents()
-        tile_metrics = QFontMetrics(font(17, 700))
+        tile_metrics = QFontMetrics(font(16, 600))
         for slug, tile in app.roster.tiles.items():
             with self.subTest(slug=slug):
                 app.select(slug)
                 self.qt.processEvents()
-                self.assertLessEqual(tile_metrics.horizontalAdvance(tile.text()), tile.width() - 28)
+                self.assertLessEqual(tile_metrics.horizontalAdvance(tile.text()), tile.width() - 52)
                 self.assertLessEqual(app.name.fontMetrics().horizontalAdvance(tile.text()), app.name.width())
                 self.assertTrue(app.main_panel.rect().contains(app.tuning.geometry()))
                 self.assertLessEqual(app.style_text.width(), max(202, app.stage.width() - 310))
+
+    def test_audio_controls_align_and_meter_readout_is_throttled(self):
+        app = self.show_studio(840, 660)
+        controls = [app.input, app.output, app.mute, app.start]
+        bounds = [control.geometry() for control in controls]
+        self.assertEqual(len({rect.bottom() for rect in bounds}), 1)
+        meter = app.input_meter
+        meter.last = 0
+        with patch("voice_mirror.visuals.time.monotonic", side_effect=[1, 1.03, 1.3, 3]):
+            meter.sample(0.1)
+            self.assertEqual(meter.readout, "−20 dB")
+            meter.sample(1)
+            self.assertEqual(meter.readout, "−20 dB")
+            meter.sample(1)
+            self.assertEqual(meter.readout, "0 dB")
+            meter.sample(0)
+            self.assertEqual(meter.readout, "— dB")
+        self.qt.processEvents()
+        self.assertEqual(bounds, [control.geometry() for control in controls])
 
     def test_tab_focus_distinguishes_keyboard_from_pointer(self):
         app = self.show_studio()
@@ -264,6 +283,11 @@ class StudioTests(unittest.TestCase):
         portraits.pool.waitForDone()
         self.qt.processEvents()
         self.assertEqual(set(portraits.cache), set(BY_ID))
+        for slug, sizes in portraits.cache.items():
+            with self.subTest(slug=slug):
+                size = sizes[208].deviceIndependentSize()
+                self.assertAlmostEqual(size.width(), 208, delta=0.5)
+                self.assertAlmostEqual(size.height(), 104, delta=0.5)
 
     def test_partial_and_unindexed_downloads(self):
         with tempfile.TemporaryDirectory() as tmp:

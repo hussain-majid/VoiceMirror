@@ -1,202 +1,232 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T19:35:56Z",
+  "generatedAt": "2026-12-18T20:35:02Z",
   "title": "Design System: VoiceMirror Studio",
   "extensions": {
     "colorMeta": {
       "background": {
         "role": "neutral",
-        "displayName": "Indigo graphite",
-        "canonical": "#101119",
+        "displayName": "Graphite",
+        "canonical": "#131416",
         "tonalRamp": [
-          "oklch(15% 0.0041 279.05)",
-          "oklch(26% 0.0083 279.05)",
-          "oklch(38% 0.0132 279.05)",
-          "oklch(49% 0.0165 279.05)",
-          "oklch(61% 0.0165 279.05)",
-          "oklch(72% 0.0149 279.05)",
-          "oklch(84% 0.0099 279.05)",
-          "oklch(95% 0.0030 279.05)"
+          "oklch(15% 0.0011 264.47)",
+          "oklch(26% 0.0022 264.47)",
+          "oklch(38% 0.0035 264.47)",
+          "oklch(49% 0.0043 264.47)",
+          "oklch(61% 0.0043 264.47)",
+          "oklch(72% 0.0039 264.47)",
+          "oklch(84% 0.0026 264.47)",
+          "oklch(95% 0.0008 264.47)"
         ]
       },
       "surface": {
         "role": "neutral",
         "displayName": "Panel",
-        "canonical": "#1A1B27",
+        "canonical": "#1D1E21",
         "tonalRamp": [
-          "oklch(15% 0.0058 280.66)",
-          "oklch(26% 0.0116 280.66)",
-          "oklch(38% 0.0186 280.66)",
-          "oklch(49% 0.0233 280.66)",
-          "oklch(61% 0.0233 280.66)",
-          "oklch(72% 0.0210 280.66)",
-          "oklch(84% 0.0140 280.66)",
-          "oklch(95% 0.0042 280.66)"
+          "oklch(15% 0.0015 271.16)",
+          "oklch(26% 0.0030 271.16)",
+          "oklch(38% 0.0047 271.16)",
+          "oklch(49% 0.0059 271.16)",
+          "oklch(61% 0.0059 271.16)",
+          "oklch(72% 0.0053 271.16)",
+          "oklch(84% 0.0036 271.16)",
+          "oklch(95% 0.0011 271.16)"
         ]
       },
       "field": {
         "role": "neutral",
         "displayName": "Field",
-        "canonical": "#242534",
+        "canonical": "#28292D",
         "tonalRamp": [
-          "oklch(15% 0.0070 281.39)",
-          "oklch(26% 0.0139 281.39)",
-          "oklch(38% 0.0223 281.39)",
-          "oklch(49% 0.0278 281.39)",
-          "oklch(61% 0.0278 281.39)",
-          "oklch(72% 0.0250 281.39)",
-          "oklch(84% 0.0167 281.39)",
-          "oklch(95% 0.0050 281.39)"
+          "oklch(15% 0.0019 274.70)",
+          "oklch(26% 0.0037 274.70)",
+          "oklch(38% 0.0060 274.70)",
+          "oklch(49% 0.0074 274.70)",
+          "oklch(61% 0.0074 274.70)",
+          "oklch(72% 0.0067 274.70)",
+          "oklch(84% 0.0045 274.70)",
+          "oklch(95% 0.0013 274.70)"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Seam",
-        "canonical": "#36374A",
+        "canonical": "#3A3B40",
         "tonalRamp": [
-          "oklch(15% 0.0083 282.15)",
-          "oklch(26% 0.0166 282.15)",
-          "oklch(38% 0.0265 282.15)",
-          "oklch(49% 0.0331 282.15)",
-          "oklch(61% 0.0331 282.15)",
-          "oklch(72% 0.0298 282.15)",
-          "oklch(84% 0.0199 282.15)",
-          "oklch(95% 0.0060 282.15)"
+          "oklch(15% 0.0022 276.91)",
+          "oklch(26% 0.0044 276.91)",
+          "oklch(38% 0.0070 276.91)",
+          "oklch(49% 0.0087 276.91)",
+          "oklch(61% 0.0087 276.91)",
+          "oklch(72% 0.0078 276.91)",
+          "oklch(84% 0.0052 276.91)",
+          "oklch(95% 0.0016 276.91)"
         ]
       },
       "text": {
         "role": "neutral",
         "displayName": "White ink",
-        "canonical": "#F5F4FC",
+        "canonical": "#F4F4F5",
         "tonalRamp": [
-          "oklch(15% 0.0027 291.95)",
-          "oklch(26% 0.0053 291.95)",
-          "oklch(38% 0.0085 291.95)",
-          "oklch(49% 0.0107 291.95)",
-          "oklch(61% 0.0107 291.95)",
-          "oklch(72% 0.0096 291.95)",
-          "oklch(84% 0.0064 291.95)",
-          "oklch(95% 0.0019 291.95)"
+          "oklch(15% 0.0003 286.37)",
+          "oklch(26% 0.0007 286.37)",
+          "oklch(38% 0.0011 286.37)",
+          "oklch(49% 0.0013 286.37)",
+          "oklch(61% 0.0013 286.37)",
+          "oklch(72% 0.0012 286.37)",
+          "oklch(84% 0.0008 286.37)",
+          "oklch(95% 0.0002 286.37)"
         ]
       },
       "secondary": {
         "role": "neutral",
         "displayName": "Secondary text",
-        "canonical": "#B4B4CA",
+        "canonical": "#C7C8CE",
         "tonalRamp": [
-          "oklch(15% 0.0078 285.65)",
-          "oklch(26% 0.0155 285.65)",
-          "oklch(38% 0.0249 285.65)",
-          "oklch(49% 0.0311 285.65)",
-          "oklch(61% 0.0311 285.65)",
-          "oklch(72% 0.0280 285.65)",
-          "oklch(84% 0.0186 285.65)",
-          "oklch(95% 0.0056 285.65)"
+          "oklch(15% 0.0021 278.61)",
+          "oklch(26% 0.0042 278.61)",
+          "oklch(38% 0.0067 278.61)",
+          "oklch(49% 0.0084 278.61)",
+          "oklch(61% 0.0084 278.61)",
+          "oklch(72% 0.0075 278.61)",
+          "oklch(84% 0.0050 278.61)",
+          "oklch(95% 0.0015 278.61)"
         ]
       },
       "primary": {
         "role": "primary",
         "displayName": "Lavender",
-        "canonical": "#BAA5FF",
+        "canonical": "#C3ADFF",
         "tonalRamp": [
-          "oklch(15% 0.0319 293.93)",
-          "oklch(26% 0.0638 293.93)",
-          "oklch(38% 0.1021 293.93)",
-          "oklch(49% 0.1277 293.93)",
-          "oklch(61% 0.1277 293.93)",
-          "oklch(72% 0.1149 293.93)",
-          "oklch(84% 0.0766 293.93)",
-          "oklch(95% 0.0230 293.93)"
+          "oklch(15% 0.0291 295.98)",
+          "oklch(26% 0.0581 295.98)",
+          "oklch(38% 0.0930 295.98)",
+          "oklch(49% 0.1162 295.98)",
+          "oklch(61% 0.1162 295.98)",
+          "oklch(72% 0.1046 295.98)",
+          "oklch(84% 0.0697 295.98)",
+          "oklch(95% 0.0209 295.98)"
         ]
       },
       "selected": {
         "role": "neutral",
-        "displayName": "Deep violet",
-        "canonical": "#302843",
+        "displayName": "Selected control",
+        "canonical": "#302F38",
         "tonalRamp": [
-          "oklch(15% 0.0122 296.97)",
-          "oklch(26% 0.0245 296.97)",
-          "oklch(38% 0.0391 296.97)",
-          "oklch(49% 0.0489 296.97)",
-          "oklch(61% 0.0489 296.97)",
-          "oklch(72% 0.0440 296.97)",
-          "oklch(84% 0.0294 296.97)",
-          "oklch(95% 0.0088 296.97)"
+          "oklch(15% 0.0040 290.53)",
+          "oklch(26% 0.0080 290.53)",
+          "oklch(38% 0.0128 290.53)",
+          "oklch(49% 0.0160 290.53)",
+          "oklch(61% 0.0160 290.53)",
+          "oklch(72% 0.0144 290.53)",
+          "oklch(84% 0.0096 290.53)",
+          "oklch(95% 0.0029 290.53)"
         ]
       },
       "live": {
         "role": "secondary",
         "displayName": "Mint",
-        "canonical": "#69E4BD",
+        "canonical": "#80DCBA",
         "tonalRamp": [
-          "oklch(15% 0.0312 169.75)",
-          "oklch(26% 0.0623 169.75)",
-          "oklch(38% 0.0997 169.75)",
-          "oklch(49% 0.1247 169.75)",
-          "oklch(61% 0.1247 169.75)",
-          "oklch(72% 0.1122 169.75)",
-          "oklch(84% 0.0748 169.75)",
-          "oklch(95% 0.0224 169.75)"
+          "oklch(15% 0.0254 168.06)",
+          "oklch(26% 0.0507 168.06)",
+          "oklch(38% 0.0812 168.06)",
+          "oklch(49% 0.1015 168.06)",
+          "oklch(61% 0.1015 168.06)",
+          "oklch(72% 0.0913 168.06)",
+          "oklch(84% 0.0609 168.06)",
+          "oklch(95% 0.0183 168.06)"
         ]
       },
       "warning": {
         "role": "secondary",
         "displayName": "Amber",
-        "canonical": "#FFD393",
+        "canonical": "#EFCB89",
         "tonalRamp": [
-          "oklch(15% 0.0237 76.39)",
-          "oklch(26% 0.0474 76.39)",
-          "oklch(38% 0.0758 76.39)",
-          "oklch(49% 0.0948 76.39)",
-          "oklch(61% 0.0948 76.39)",
-          "oklch(72% 0.0853 76.39)",
-          "oklch(84% 0.0569 76.39)",
-          "oklch(95% 0.0171 76.39)"
+          "oklch(15% 0.0233 82.06)",
+          "oklch(26% 0.0465 82.06)",
+          "oklch(38% 0.0744 82.06)",
+          "oklch(49% 0.0931 82.06)",
+          "oklch(61% 0.0931 82.06)",
+          "oklch(72% 0.0837 82.06)",
+          "oklch(84% 0.0558 82.06)",
+          "oklch(95% 0.0167 82.06)"
         ]
       },
       "error": {
         "role": "secondary",
         "displayName": "Coral",
-        "canonical": "#FF939F",
+        "canonical": "#FF9B99",
         "tonalRamp": [
-          "oklch(15% 0.0326 13.42)",
-          "oklch(26% 0.0651 13.42)",
-          "oklch(38% 0.1042 13.42)",
-          "oklch(49% 0.1303 13.42)",
-          "oklch(61% 0.1303 13.42)",
-          "oklch(72% 0.1172 13.42)",
-          "oklch(84% 0.0782 13.42)",
-          "oklch(95% 0.0234 13.42)"
+          "oklch(15% 0.0300 21.35)",
+          "oklch(26% 0.0601 21.35)",
+          "oklch(38% 0.0961 21.35)",
+          "oklch(49% 0.1202 21.35)",
+          "oklch(61% 0.1202 21.35)",
+          "oklch(72% 0.1082 21.35)",
+          "oklch(84% 0.0721 21.35)",
+          "oklch(95% 0.0216 21.35)"
         ]
       },
       "disabled": {
         "role": "neutral",
         "displayName": "Disabled text",
-        "canonical": "#9595AC",
+        "canonical": "#999BA4",
         "tonalRamp": [
-          "oklch(15% 0.0084 285.47)",
-          "oklch(26% 0.0168 285.47)",
-          "oklch(38% 0.0269 285.47)",
-          "oklch(49% 0.0337 285.47)",
-          "oklch(61% 0.0337 285.47)",
-          "oklch(72% 0.0303 285.47)",
-          "oklch(84% 0.0202 285.47)",
-          "oklch(95% 0.0061 285.47)"
+          "oklch(15% 0.0033 276.01)",
+          "oklch(26% 0.0066 276.01)",
+          "oklch(38% 0.0106 276.01)",
+          "oklch(49% 0.0133 276.01)",
+          "oklch(61% 0.0133 276.01)",
+          "oklch(72% 0.0120 276.01)",
+          "oklch(84% 0.0080 276.01)",
+          "oklch(95% 0.0024 276.01)"
         ]
       },
       "disabled-track": {
         "role": "neutral",
         "displayName": "Disabled slider",
-        "canonical": "#58586C",
+        "canonical": "#4E5057",
         "tonalRamp": [
-          "oklch(15% 0.0080 285.09)",
-          "oklch(26% 0.0161 285.09)",
-          "oklch(38% 0.0257 285.09)",
-          "oklch(49% 0.0322 285.09)",
-          "oklch(61% 0.0322 285.09)",
-          "oklch(72% 0.0289 285.09)",
-          "oklch(84% 0.0193 285.09)",
-          "oklch(95% 0.0058 285.09)"
+          "oklch(15% 0.0029 273.15)",
+          "oklch(26% 0.0059 273.15)",
+          "oklch(38% 0.0094 273.15)",
+          "oklch(49% 0.0118 273.15)",
+          "oklch(61% 0.0118 273.15)",
+          "oklch(72% 0.0106 273.15)",
+          "oklch(84% 0.0071 273.15)",
+          "oklch(95% 0.0021 273.15)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted text",
+        "canonical": "#A6A8B0",
+        "tonalRamp": [
+          "oklch(15% 0.0029 274.84)",
+          "oklch(26% 0.0058 274.84)",
+          "oklch(38% 0.0093 274.84)",
+          "oklch(49% 0.0117 274.84)",
+          "oklch(61% 0.0117 274.84)",
+          "oklch(72% 0.0105 274.84)",
+          "oklch(84% 0.0070 274.84)",
+          "oklch(95% 0.0021 274.84)"
+        ]
+      },
+      "artwork": {
+        "role": "neutral",
+        "displayName": "Portrait background",
+        "canonical": "#292A2E",
+        "tonalRamp": [
+          "oklch(15% 0.0019 274.70)",
+          "oklch(26% 0.0037 274.70)",
+          "oklch(38% 0.0059 274.70)",
+          "oklch(49% 0.0074 274.70)",
+          "oklch(61% 0.0074 274.70)",
+          "oklch(72% 0.0067 274.70)",
+          "oklch(84% 0.0044 274.70)",
+          "oklch(95% 0.0013 274.70)"
         ]
       }
     },
@@ -294,40 +324,40 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "Install a voice that is missing locally.",
-      "html": "<button type=\"button\" class=\"ds-primary\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" /> </svg>Download voice</button>",
-      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;border:0;border-radius:8px;background:#BAA5FF;color:#101119;padding:0 14px;font:600 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-primary:hover{background:#C2AFFF} .ds-primary:focus-visible{outline:2px solid #F5F4FC;outline-offset:-2px} .ds-primary:active{background:#9181C8;transition:none} .ds-primary:disabled{color:#9595AC;background:#242534;cursor:default} @media (prefers-reduced-motion: reduce){.ds-primary{transition:none}}"
+      "html": "<button type=\"button\" class=\"ds-primary\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" /> </svg>Download voice</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#C3ADFF;color:#131416;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-primary:hover{background:#C2AFFF} .ds-primary:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-primary:active{background:#9181C8;transition:none} .ds-primary:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-primary{transition:none}}"
     },
     {
       "name": "Normal button",
       "kind": "button",
       "refersTo": "button-normal",
       "description": "Send the test phrase.",
-      "html": "<button type=\"button\" class=\"ds-normal\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" /> </svg>Test voice</button>",
-      "css": ".ds-normal{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;border:0;border-radius:8px;background:#242534;color:#F5F4FC;padding:0 14px;font:600 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-normal:hover{background:#3F404E} .ds-normal:focus-visible{outline:2px solid #F5F4FC;outline-offset:-2px} .ds-normal:active{background:#1F202E;transition:none} .ds-normal:disabled{color:#9595AC;background:#242534;cursor:default} @media (prefers-reduced-motion: reduce){.ds-normal{transition:none}}"
+      "html": "<button type=\"button\" class=\"ds-normal\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" /> </svg>Test voice</button>",
+      "css": ".ds-normal{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#28292D;color:#F4F4F5;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-normal:hover{background:#3F404E} .ds-normal:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-normal:active{background:#1F202E;transition:none} .ds-normal:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-normal{transition:none}}"
     },
     {
       "name": "Quiet button",
       "kind": "nav",
       "refersTo": "button-quiet",
       "description": "Navigate to another page.",
-      "html": "<button type=\"button\" class=\"ds-quiet\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" /> </svg>Library</button>",
-      "css": ".ds-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;border:0;border-radius:8px;background:transparent;color:#B4B4CA;padding:0 14px;font:600 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-quiet:hover{background:#242534} .ds-quiet:focus-visible{outline:2px solid #F5F4FC;outline-offset:-2px} .ds-quiet:active{background:#1011193d;transition:none} .ds-quiet:disabled{color:#9595AC;background:#242534;cursor:default} @media (prefers-reduced-motion: reduce){.ds-quiet{transition:none}}"
+      "html": "<button type=\"button\" class=\"ds-quiet\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" /> </svg>Library</button>",
+      "css": ".ds-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:transparent;color:#A6A8B0;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-quiet:hover{background:#28292D} .ds-quiet:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-quiet:active{background:#1314163d;transition:none} .ds-quiet:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-quiet{transition:none}}"
     },
     {
       "name": "Selected button",
       "kind": "nav",
       "refersTo": "button-selected",
       "description": "Identify the current page.",
-      "html": "<button type=\"button\" class=\"ds-selected\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M9 21V9\" /> </svg>Studio</button>",
-      "css": ".ds-selected{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;border:0;border-radius:8px;background:#302843;color:#BAA5FF;padding:0 14px;font:600 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-selected:hover{background:#4A435B} .ds-selected:focus-visible{outline:2px solid #F5F4FC;outline-offset:-2px} .ds-selected:active{background:#282239;transition:none} .ds-selected:disabled{color:#9595AC;background:#242534;cursor:default} @media (prefers-reduced-motion: reduce){.ds-selected{transition:none}}"
+      "html": "<button type=\"button\" class=\"ds-selected\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M9 21V9\" /> </svg>Studio</button>",
+      "css": ".ds-selected{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#302F38;color:#C3ADFF;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-selected:hover{background:#4A435B} .ds-selected:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-selected:active{background:#282239;transition:none} .ds-selected:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-selected{transition:none}}"
     },
     {
       "name": "Stop button",
       "kind": "button",
       "refersTo": "button-stop",
       "description": "Stop capture and discard pending speech.",
-      "html": "<button type=\"button\" class=\"ds-stop\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> </svg>Stop listening</button>",
-      "css": ".ds-stop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;width:176px;border:0;border-radius:8px;background:#FF939F;color:#101119;padding:0 14px;font:600 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-stop:hover{background:#FEA0AB} .ds-stop:focus-visible{outline:2px solid #F5F4FC;outline-offset:-2px} .ds-stop:active{background:#C6747F;transition:none} .ds-stop:disabled{color:#9595AC;background:#242534;cursor:default} @media (prefers-reduced-motion: reduce){.ds-stop{transition:none}}"
+      "html": "<button type=\"button\" class=\"ds-stop\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> </svg>Stop listening</button>",
+      "css": ".ds-stop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;width:176px;border:0;border-radius:8px;background:#FF9B99;color:#131416;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-stop:hover{background:#FEA0AB} .ds-stop:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-stop:active{background:#C6747F;transition:none} .ds-stop:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-stop{transition:none}}"
     },
     {
       "name": "Text entry",
@@ -335,15 +365,15 @@
       "refersTo": "field",
       "description": "Enter a sentence for the call.",
       "html": "<input class=\"ds-entry\" placeholder=\"Type an English line to send to your call\" aria-label=\"English line for the virtual microphone\">",
-      "css": ".ds-entry{box-sizing:border-box;width:100%;min-height:38px;border-radius:8px;border:1px solid #36374A;color:#F5F4FC;background:#242534;padding:0 12px;font:400 14px \"DM Sans\",sans-serif}.ds-entry::placeholder{color:#B4B4CA}.ds-entry:hover{cursor:text}.ds-entry:focus-visible,.ds-entry:active{outline:none;border-color:#BAA5FF}"
+      "css": ".ds-entry{box-sizing:border-box;width:100%;min-height:40px;border-radius:8px;border:1px solid #3A3B40;color:#F4F4F5;background:#28292D;padding:0 12px;font:500 14px \"DM Sans\",sans-serif}.ds-entry::placeholder{color:#A6A8B0}.ds-entry:hover{cursor:text}.ds-entry:focus-visible,.ds-entry:active{outline:none;border-color:#C3ADFF}"
     },
     {
       "name": "Selected portrait",
       "kind": "card",
       "refersTo": "tile",
       "description": "A selected, installed voice using the initials fallback.",
-      "html": "<button class=\"ds-tile\" aria-pressed=\"true\"><span class=\"ds-initials\">CL</span><span class=\"ds-check\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 6 9 17l-5-5\" /> </svg></span><span class=\"ds-caption\">Clove<span class=\"ds-state\">● Ready</span></span></button>",
-      "css": ".ds-tile{position:relative;overflow:hidden;width:168px;height:160px;border:2px solid #BAA5FF;border-radius:12px;background:#523D6B;color:#F5F4FC;font:700 17px \"DM Sans\",sans-serif;cursor:pointer}.ds-initials{font-size:56px}.ds-check{position:absolute;right:8px;top:8px;display:grid;place-items:center;background:#BAA5FF;border-radius:50%;color:#101119;width:24px;height:24px}.ds-caption{position:absolute;inset:61px 0 0;text-align:left;padding:43px 12px 0}.ds-state{display:block;font:600 12px \"DM Sans\",sans-serif;color:#69E4BD}.ds-tile:after{content:\"\";position:absolute;inset:0;background:transparent;transition:background 180ms cubic-bezier(.333333,1,.666667,1)}.ds-tile:hover:after,.ds-tile:active:after{background:#ffffff12}.ds-tile:focus-visible{outline:0;border-color:#F5F4FC}@media (prefers-reduced-motion:reduce){.ds-tile:after{transition:none}}"
+      "html": "<button class=\"ds-tile\" aria-pressed=\"true\"><span class=\"ds-initials\">CL</span><span class=\"ds-check\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 6 9 17l-5-5\" /> </svg></span><span class=\"ds-caption\">Clove<span class=\"ds-state\">● Ready</span></span></button>",
+      "css": ".ds-tile{position:relative;overflow:hidden;width:168px;height:160px;border:2px solid #C3ADFF;border-radius:12px;background:#292A2E;color:#F4F4F5;font:600 16px \"DM Sans\",sans-serif;cursor:pointer}.ds-initials{display:grid;place-items:center;height:104px;font-size:32px}.ds-check{position:absolute;right:10px;top:114px;z-index:1;display:grid;place-items:center;background:#C3ADFF;border-radius:50%;color:#131416;width:20px;height:20px}.ds-caption{position:absolute;inset:104px 0 0;background:#28292D;text-align:left;padding:6px 12px 0}.ds-state{display:block;font:500 12px \"DM Sans\",sans-serif;color:#80DCBA}.ds-tile:after{content:\"\";position:absolute;inset:0;background:transparent;transition:background 180ms cubic-bezier(.333333,1,.666667,1)}.ds-tile:hover:after,.ds-tile:active:after{background:#ffffff12}.ds-tile:focus-visible{outline:0;border-color:#F4F4F5}@media (prefers-reduced-motion:reduce){.ds-tile:after{transition:none}}"
     },
     {
       "name": "Input meter",
@@ -351,14 +381,14 @@
       "refersTo": "meter",
       "description": "A single sample of a 48-segment input level.",
       "html": "<div class=\"ds-meter\" role=\"meter\" aria-label=\"Input microphone\" aria-valuemin=\"0\" aria-valuemax=\"48\" aria-valuenow=\"24\"></div>",
-      "css": ".ds-meter{width:100%;max-width:384px;height:6px;background:linear-gradient(to right,#69E4BD 50%,#36374A 50%);mask:repeating-linear-gradient(to right,black 0 calc(100% / 48 - 2px),transparent calc(100% / 48 - 2px) calc(100% / 48))}"
+      "css": ".ds-meter{width:100%;max-width:384px;height:8px;background:linear-gradient(to right,#80DCBA 50%,#3A3B40 50%);mask:repeating-linear-gradient(to right,black 0 calc(100% / 48 - 2px),transparent calc(100% / 48 - 2px) calc(100% / 48))}"
     }
   ],
   "narrative": {
-    "northStar": "Broadcast lineup",
-    "overview": "A player glancing away from a game should recognize the selected voice by its portrait and find Stop in the same place every time. A change of speaker changes the face and the light behind it.\n\nThe dark studio keeps the device names, input level and destination together. Text explains what the microphone is doing even when both meters are silent.",
+    "northStar": "Graphite audio console",
+    "overview": "A player glancing away from a game should recognize the selected voice by its portrait and find Stop in the same place every time. Each voice brings its own color through the portrait. The controls keep their contrast as voices change.\n\nThe dark studio keeps the device names, input level and destination together. Text explains what the microphone is doing even when both meters are silent.",
     "keyCharacteristics": [
-      "Lit portraits against indigo graphite",
+      "Color portraits with opaque graphite captions",
       "Separate cues for selection, readiness and capture",
       "A fixed audio strip with a right-aligned transport"
     ],

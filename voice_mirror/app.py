@@ -6,7 +6,7 @@ import threading
 import time
 
 from PySide6.QtCore import QEvent, QSettings, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QShortcut
+from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -30,9 +30,11 @@ from .virtual_mic import current_os
 from .visuals import (
     ACCENT,
     ERROR,
+    FIELD,
     INK,
     LIVE,
     MUTED,
+    SECONDARY,
     WARN,
     Button,
     Meter,
@@ -70,7 +72,7 @@ class Roster(QWidget):
         super().__init__()
         box = layout(self, gap=12)
         row = layout(horizontal=True, gap=8)
-        self.title = label("Voices", 21, weight=700)
+        self.title = label("Voices", 20, weight=600)
         row.addWidget(self.title)
         self.count = label("", 13, MUTED)
         row.addWidget(self.count)
@@ -85,7 +87,7 @@ class Roster(QWidget):
         self.filter = QComboBox()
         self.filter.addItems(["All voices", "Installed", "Available"])
         self.filter.setAccessibleName("Filter voices")
-        self.filter.setFixedWidth(138)
+        self.filter.setFixedWidth(136)
         row.addWidget(self.filter)
         box.addLayout(row)
         self.scroll = QScrollArea()
@@ -103,7 +105,7 @@ class Roster(QWidget):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.scroll.setWidget(body)
         box.addWidget(self.scroll)
-        self.empty = label("No matching voices. Clear the search or change the filter.", 14, MUTED)
+        self.empty = label("No voices match. Clear your search or change the filter.", 14, MUTED)
         self.tiles = {s: Tile(s, portraits, select) for s in BY_ID}
         self.ready = set()
         self.signature = None
@@ -240,21 +242,22 @@ class App(QWidget):
 
     def build_header(self):
         self.header = QWidget()
-        row = layout(self.header, True, 8, (28, 14, 28, 14))
+        row = layout(self.header, True, 4, (28, 12, 28, 12))
         mark = label("")
-        mark.setPixmap(icon("audio-lines", ACCENT, 32).pixmap(32, 32))
+        mark.setPixmap(icon("audio-lines", INK, 28).pixmap(28, 28))
         row.addWidget(mark)
-        row.addWidget(label("VoiceMirror", 21, INK, 700))
-        row.addSpacing(28)
+        row.addWidget(label("VoiceMirror", 20, INK, 600))
+        row.addSpacing(32)
         self.tabs = []
         for i, (name, glyph) in enumerate(
             [("Studio", "panels-top-left"), ("Library", "layout-grid"), ("Settings", "settings")]
         ):
             tab = Button(name, glyph, lambda checked=False, i=i: self.navigate(i), "quiet")
+            tab.setFixedHeight(36)
             self.tabs.append(tab)
             row.addWidget(tab)
         row.addStretch()
-        self.current = label("", 14, ACCENT, 700)
+        self.current = label("", 14, SECONDARY, 600)
         row.addWidget(self.current)
         row.addWidget(
             Button("Compact", "minimize-2", self.toggle_panel, "quiet", "Compact • Ctrl+M")
@@ -263,13 +266,20 @@ class App(QWidget):
 
     def build_stage(self):
         self.stage = Stage(self.portraits)
-        box = layout(self.stage, gap=4, padding=(24, 20, 0, 20))
-        self.badge = label("", 14, LIVE, 700)
-        box.addWidget(self.badge)
-        self.name = label("", 44, INK, 700)
+        box = layout(self.stage, gap=4, padding=(24, 24, 0, 24))
+        status = layout(horizontal=True, gap=8)
+        self.signal = label("")
+        self.signal.setFixedSize(8, 8)
+        status.addWidget(self.signal)
+        self.badge = label("", 13, SECONDARY, 600)
+        status.addWidget(self.badge)
+        status.addStretch()
+        box.addLayout(status)
+        self.name = label("", 44, INK, 600)
         box.addWidget(self.name)
-        self.style_text = label("", 15, INK)
+        self.style_text = label("", 15, SECONDARY)
         self.style_text.setWordWrap(True)
+        self.style_text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.stage.width_changed.connect(
             lambda width: self.style_text.setMaximumWidth(max(202, width - 310))
         )
@@ -296,9 +306,9 @@ class App(QWidget):
         tuning = panel()
         tuning.setMinimumWidth(264)
         tuning.setFixedHeight(244)
-        box = layout(tuning, gap=6, padding=(20, 16, 20, 16))
+        box = layout(tuning, gap=4, padding=(20, 16, 20, 16))
         heading = layout(horizontal=True)
-        heading.addWidget(label("Voice tuning", 18, weight=700))
+        heading.addWidget(label("Voice tuning", 18, weight=600))
         heading.addStretch()
         heading.addWidget(Button("", "rotate-ccw", self.reset, "quiet", "Reset tuning"))
         box.addLayout(heading)
@@ -308,7 +318,7 @@ class App(QWidget):
             row = layout(horizontal=True)
             row.addWidget(label(title))
             row.addStretch()
-            value = label("", 14, ACCENT, 700)
+            value = label("", 14, INK, 600)
             row.addWidget(value)
             box.addLayout(row)
             control = QSlider(Qt.Orientation.Horizontal)
@@ -325,7 +335,7 @@ class App(QWidget):
             "Index influence", 0, 100, round(INDEX_INFLUENCE * 100)
         )
         box.addStretch()
-        self.tune_note = label("", 12, MUTED)
+        self.tune_note = label("", 13, MUTED)
         box.addWidget(self.tune_note)
         return tuning
 
@@ -336,11 +346,11 @@ class App(QWidget):
         content = QWidget()
         scroll.setWidget(content)
         box = layout(content, gap=12, padding=(28, 8, 28, 16))
-        box.addWidget(label("Settings", 24, weight=700))
+        box.addWidget(label("Settings", 24, weight=600))
         device = panel()
-        settings = layout(device, gap=10, padding=20)
+        settings = layout(device, gap=8, padding=20)
         row = layout(horizontal=True)
-        row.addWidget(label("Virtual microphone", 18, weight=700))
+        row.addWidget(label("Virtual mic", 18, weight=600))
         row.addStretch()
         self.refresh = Button("Refresh devices", "refresh-cw", self.scan)
         self.setup = Button("Set up virtual mic", "settings-2", lambda: self.submit("setup"))
@@ -363,19 +373,20 @@ class App(QWidget):
         box.addLayout(preferences)
         row = layout(horizontal=True)
         version = (BUNDLE_DIR / "version.txt").read_text().strip()
-        row.addWidget(label(f"Updates   {version}", 18, weight=700))
+        row.addWidget(label("Updates", 18, weight=600))
+        row.addWidget(label(version, 13, MUTED))
         row.addStretch()
         row.addWidget(Button("Releases", "circle-arrow-down", self.releases, "quiet"))
         self.check = Button("Check for updates", "refresh-cw", self.check_updates)
         row.addWidget(self.check)
         box.addLayout(row)
         self.update_status = label(
-            "The packaged launcher checks GitHub Releases when it opens.", 14, MUTED
+            "The launcher checks for updates when it opens", 14, MUTED
         )
         self.update_status.setWordWrap(True)
         box.addWidget(self.update_status)
         row = layout(horizontal=True)
-        row.addWidget(label("Session log", 18, weight=700))
+        row.addWidget(label("Session log", 18, weight=600))
         row.addStretch()
         box.addLayout(row)
         self.log = QPlainTextEdit()
@@ -386,17 +397,24 @@ class App(QWidget):
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(500)
         box.addWidget(self.log, 1)
-        box.addWidget(
-            label(
-                "Ctrl+Space   Listen or stop       Ctrl+M   Compact       Ctrl+F   Find a voice       Esc   Stop",
-                13,
-                MUTED,
-            )
-        )
+        shortcuts = layout(horizontal=True, gap=8)
+        for sequence, title in (
+            ("Ctrl+Space", "Listen or stop"),
+            ("Ctrl+M", "Compact"),
+            ("Ctrl+F", "Find a voice"),
+            ("Esc", "Stop"),
+        ):
+            key = label(QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText), 12)
+            key.setStyleSheet(f"background:{FIELD}; padding:2px 6px; border-radius:4px")
+            shortcuts.addWidget(key)
+            shortcuts.addWidget(label(title, 13, MUTED))
+            shortcuts.addSpacing(8)
+        shortcuts.addStretch()
+        box.addLayout(shortcuts)
 
     def build_dock(self):
         dock = panel("dock")
-        box = layout(dock, gap=10, padding=(28, 12, 28, 16))
+        box = layout(dock, gap=12, padding=(28, 16, 28, 12))
         self.mini = QWidget()
         row = layout(self.mini, True, 8)
         self.quick = QComboBox()
@@ -409,41 +427,48 @@ class App(QWidget):
         row = layout(horizontal=True, gap=8)
         self.entry = QLineEdit()
         self.entry.setAccessibleName("English line for the virtual microphone")
-        self.entry.setPlaceholderText("Type an English line to send to your call")
+        self.entry.setPlaceholderText("Type a line in English")
         self.entry.returnPressed.connect(self.send_text)
         row.addWidget(self.entry, 1)
         self.send = Button("Speak", "send-horizontal", self.send_text)
         row.addWidget(self.send)
         box.addLayout(row)
         devices = layout(horizontal=True, gap=16)
-        left, right = layout(gap=6), layout(gap=6)
+        left, right = layout(gap=8), layout(gap=8)
         self.input = QComboBox()
-        self.input.setAccessibleName("Input microphone")
+        self.input.setAccessibleName("Mic input")
         self.input.setPlaceholderText("Checking inputs…")
         self.input.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         self.input.setMinimumContentsLength(6)
         self.input.currentTextChanged.connect(self.input.setToolTip)
-        left.addWidget(label("Input microphone", 13, MUTED, 600))
+
+        def channel(column, title, color):
+            heading = layout(horizontal=True, gap=12)
+            heading.addWidget(label(title, 13, SECONDARY, 500))
+            meter = Meter(color)
+            meter.setAccessibleName(f"{title} level")
+            heading.addWidget(meter, 1)
+            column.addLayout(heading)
+            return meter
+
+        self.input_meter = channel(left, "Mic input", LIVE)
         left.addWidget(self.input)
-        self.input_meter = Meter(LIVE)
-        left.addWidget(self.input_meter)
         devices.addLayout(left, 1)
-        right.addWidget(label("Virtual microphone", 13, MUTED, 600))
-        self.output = Button("", "headphones", lambda: self.navigate(2))
+        self.output_meter = channel(right, "Virtual mic", ACCENT)
+        self.output = Button("", "settings-2", lambda: self.navigate(2), "device")
         self.output.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         right.addWidget(self.output)
-        self.output_meter = Meter(ACCENT)
-        right.addWidget(self.output_meter)
         devices.addLayout(right, 1)
         self.mute = Button("Mute", "mic-off", self.toggle_mute)
         self.mute.setFixedWidth(112)
         self.start = Button("Start listening", "mic", self.toggle, "primary", "Ctrl+Space")
         self.start.setFixedWidth(176)
-        self.start.setFixedHeight(46)
-        devices.addWidget(self.mute)
-        devices.addWidget(self.start)
+        self.start.setFixedHeight(40)
+        self.mute.setFixedHeight(40)
+        devices.addWidget(self.mute, 0, Qt.AlignmentFlag.AlignBottom)
+        devices.addWidget(self.start, 0, Qt.AlignmentFlag.AlignBottom)
         box.addLayout(devices)
         self.status = label("", 13, MUTED)
         self.status.setWordWrap(True)
@@ -467,9 +492,9 @@ class App(QWidget):
         self.roster.title.setText("Voice library" if page == 1 else "Voices")
         self.pages.setCurrentIndex(int(page == 2))
         if changing_view and self.isVisible():
-            transition(self.arrival, 12, 0)
+            transition(self.arrival, 8, 0)
         for i, button in enumerate(self.tabs):
-            button.state(button.text(), button.glyph, "selected" if page == i else "quiet")
+            button.state(button.text(), button.glyph, "tab" if page == i else "quiet")
 
     def _offset_page(self, distance):
         self.pages.currentWidget().move(0, distance)
@@ -516,12 +541,12 @@ class App(QWidget):
         enabled = self.agent in self.indexed
         self.index.setEnabled(enabled)
         self.index_label.setText(f"{self.index.value()}%" if enabled else "Off")
-        note = "Changes apply to the next sentence."
+        note = "Applies to the next sentence"
         if not enabled:
             note = (
-                "No index for this voice."
+                "This voice has no index"
                 if not BY_ID[self.agent][4]
-                else "Download the index to enable."
+                else "Download the index to enable"
             )
         self.tune_note.setText(note)
 
@@ -550,16 +575,16 @@ class App(QWidget):
             self.reveal.expand(self.page == 0, False)
             self.stage.setFixedHeight(height)
             self.tuning.setFixedHeight(height)
-            self.stage.layout().setContentsMargins(20, 8 if short else 20, 0, 10 if short else 20)
+            self.stage.layout().setContentsMargins(24, 12 if short else 24, 0, 12 if short else 24)
             self.stage.layout().setSpacing(0 if short else 4)
-            self.name.setFont(font(34 if short else 44, 700))
+            self.name.setFont(font(36 if short else 44, 600))
             self.style_text.setFixedHeight(40 if short else 48)
-            self.tuning.layout().setContentsMargins(18, 4 if short else 16, 18, 8 if short else 16)
-            self.tuning.layout().setSpacing(2 if short else 6)
-            pad = 6 if short else 14
+            self.tuning.layout().setContentsMargins(20, 4 if short else 12, 20, 8 if short else 16)
+            self.tuning.layout().setSpacing(2 if short else 4)
+            pad = 8 if short else 12
             self.header.layout().setContentsMargins(28, pad, 28, pad)
-            self.dock.layout().setSpacing(6 if short else 10)
-            self.dock.layout().setContentsMargins(28, 8 if short else 12, 28, 8 if short else 16)
+            self.dock.layout().setSpacing(8 if short else 12)
+            self.dock.layout().setContentsMargins(28, 8 if short else 16, 28, 8 if short else 12)
         QTimer.singleShot(0, self.fit_labels)
 
     def fit_labels(self):
@@ -647,7 +672,7 @@ class App(QWidget):
         elif self.listening:
             message, color = "Listening. Speak in Hindi or English, then pause to send.", LIVE
         elif self.agent not in self.ready:
-            message, color = f"Download {BY_ID[self.agent][1]} to use this voice.", MUTED
+            message, color = f"Download {BY_ID[self.agent][1]} to use this voice", MUTED
         elif not self.route:
             message, color = "Open Settings to set up your virtual mic.", WARN
         elif not self.input.count():
@@ -657,7 +682,7 @@ class App(QWidget):
             )
         else:
             message, color = (
-                f"Ready. Choose {self.output_name} as the microphone in your call.",
+                f"Select {self.output_name} as the microphone in your call",
                 MUTED,
             )
         self.status.setText(message)
@@ -722,7 +747,9 @@ class App(QWidget):
                     caption = "Speaking" if self.engine.playback else "Preparing speech…"
                 self.badge.setText(caption)
                 color = LIVE if state in ("Ready", "Active") and not self.muted else WARN
-                self.badge.setStyleSheet(f"color:{ERROR if failed else color}")
+                self.signal.setStyleSheet(
+                    f"background:{ERROR if failed else color}; border-radius:4px"
+                )
             tile.status(selected, state)
             tile.setEnabled(self.busy not in ("scan", "download", "setup"))
         self.fit_labels()
@@ -745,7 +772,8 @@ class App(QWidget):
         self.input.clear()
         self.input.setPlaceholderText("No input found")
         for i, name in inputs:
-            self.input.addItem(f"{name}  [{i}]", i)
+            display = "System default" if name == "default" else name
+            self.input.addItem(f"{display}  [{i}]", i)
         if inputs:
             index = self.input.findData(previous) if previous is not None else -1
             self.input.setCurrentIndex(
@@ -754,7 +782,7 @@ class App(QWidget):
         if error:
             self.log.appendPlainText(error)
         self.log.appendPlainText(
-            f"{len(inputs)} inputs found. {self.output_name} "
+            f"{len(inputs)} {'input' if len(inputs) == 1 else 'inputs'} found. {self.output_name} "
             + ("is ready." if self.route else "is unavailable.")
         )
 
