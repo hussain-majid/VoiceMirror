@@ -23,19 +23,12 @@ from PySide6.QtWidgets import (
 
 from characters import BY_ID
 
+from . import visuals
 from .bootstrap import BUNDLE_DIR, GITHUB_REPO
 from .config import AGENT, INDEX_INFLUENCE, PITCH_SHIFT, VIRTUAL_MIC
 from .studio import Studio, check_update
 from .virtual_mic import current_os
 from .visuals import (
-    ACCENT,
-    ERROR,
-    FIELD,
-    INK,
-    LIVE,
-    MUTED,
-    SECONDARY,
-    WARN,
     Button,
     Meter,
     Portraits,
@@ -74,13 +67,15 @@ class Roster(QWidget):
         row = layout(horizontal=True, gap=8)
         self.title = label("Voices", 20, weight=600)
         row.addWidget(self.title)
-        self.count = label("", 13, MUTED)
+        self.count = label("", 13, "muted")
         row.addWidget(self.count)
         row.addStretch()
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search voices")
         self.search.setAccessibleName("Search voices")
-        self.search.addAction(icon("search", MUTED), QLineEdit.ActionPosition.LeadingPosition)
+        self.search_icon = self.search.addAction(
+            icon("search", visuals.colors.muted), QLineEdit.ActionPosition.LeadingPosition
+        )
         self.search.setClearButtonEnabled(True)
         self.search.setFixedWidth(196)
         row.addWidget(self.search)
@@ -105,7 +100,7 @@ class Roster(QWidget):
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.scroll.setWidget(body)
         box.addWidget(self.scroll)
-        self.empty = label("No voices match. Clear your search or change the filter.", 14, MUTED)
+        self.empty = label("No voices match. Clear your search or change the filter.", 14, "muted")
         self.tiles = {s: Tile(s, portraits, select) for s in BY_ID}
         self.ready = set()
         self.signature = None
@@ -181,8 +176,11 @@ class App(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("VoiceMirror")
-        self.setWindowIcon(icon("audio-lines", ACCENT, 48))
         self.prefs = QSettings("VoiceMirror", "Studio")
+        day = self.prefs.value("dayMode", False, type=bool)
+        scheme = visuals.DAY if day else visuals.GRAPHITE
+        if visuals.colors is not scheme:
+            visuals.apply_palette(QApplication.instance(), scheme)
         self.engine = Studio()
         self.portraits = Portraits(self)
         self.agent = AGENT
@@ -219,6 +217,7 @@ class App(QWidget):
         studio_box.addWidget(self.roster, 1)
         self.build_settings()
         self.build_dock()
+        self.update_icons()
         self.page = -1
         self.navigate(0)
         self.portraits.loaded.connect(self.receive_art)
@@ -243,10 +242,9 @@ class App(QWidget):
     def build_header(self):
         self.header = QWidget()
         row = layout(self.header, True, 4, (28, 12, 28, 12))
-        mark = label("")
-        mark.setPixmap(icon("audio-lines", INK, 28).pixmap(28, 28))
-        row.addWidget(mark)
-        row.addWidget(label("VoiceMirror", 20, INK, 600))
+        self.mark = label("")
+        row.addWidget(self.mark)
+        row.addWidget(label("VoiceMirror", 20, "ink", 600))
         row.addSpacing(32)
         self.tabs = []
         for i, (name, glyph) in enumerate(
@@ -257,7 +255,7 @@ class App(QWidget):
             self.tabs.append(tab)
             row.addWidget(tab)
         row.addStretch()
-        self.current = label("", 14, SECONDARY, 600)
+        self.current = label("", 14, "secondary", 600)
         row.addWidget(self.current)
         row.addWidget(
             Button("Compact", "minimize-2", self.toggle_panel, "quiet", "Compact • Ctrl+M")
@@ -271,13 +269,13 @@ class App(QWidget):
         self.signal = label("")
         self.signal.setFixedSize(8, 8)
         status.addWidget(self.signal)
-        self.badge = label("", 13, SECONDARY, 600)
+        self.badge = label("", 13, "secondary", 600)
         status.addWidget(self.badge)
         status.addStretch()
         box.addLayout(status)
-        self.name = label("", 44, INK, 600)
+        self.name = label("", 44, "ink", 600)
         box.addWidget(self.name)
-        self.style_text = label("", 15, SECONDARY)
+        self.style_text = label("", 15, "secondary")
         self.style_text.setWordWrap(True)
         self.style_text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.stage.width_changed.connect(
@@ -318,7 +316,7 @@ class App(QWidget):
             row = layout(horizontal=True)
             row.addWidget(label(title))
             row.addStretch()
-            value = label("", 14, INK, 600)
+            value = label("", 14, "ink", 600)
             row.addWidget(value)
             box.addLayout(row)
             control = QSlider(Qt.Orientation.Horizontal)
@@ -335,7 +333,7 @@ class App(QWidget):
             "Index influence", 0, 100, round(INDEX_INFLUENCE * 100)
         )
         box.addStretch()
-        self.tune_note = label("", 13, MUTED)
+        self.tune_note = label("", 13, "muted")
         box.addWidget(self.tune_note)
         return tuning
 
@@ -357,7 +355,7 @@ class App(QWidget):
         row.addWidget(self.refresh)
         row.addWidget(self.setup)
         settings.addLayout(row)
-        hint = label(HINTS[current_os()], 14, MUTED)
+        hint = label(HINTS[current_os()], 14, "muted")
         hint.setWordWrap(True)
         settings.addWidget(hint)
         box.addWidget(device)
@@ -365,7 +363,11 @@ class App(QWidget):
         self.reduce.setChecked(self.prefs.value("reduceMotion", False, type=bool))
         self.reduce.toggled.connect(self.reduce_motion)
         QApplication.instance().setProperty("reduceMotion", self.reduce.isChecked())
-        preferences = layout(horizontal=True)
+        self.day_mode = QCheckBox("Day mode")
+        self.day_mode.setChecked(visuals.colors is visuals.DAY)
+        self.day_mode.toggled.connect(self.change_day_mode)
+        preferences = layout(horizontal=True, gap=20)
+        preferences.addWidget(self.day_mode)
         preferences.addWidget(self.reduce)
         preferences.addStretch()
         self.reinstall = Button("", "download", lambda: self.submit("download"), "quiet")
@@ -374,14 +376,14 @@ class App(QWidget):
         row = layout(horizontal=True)
         version = (BUNDLE_DIR / "version.txt").read_text().strip()
         row.addWidget(label("Updates", 18, weight=600))
-        row.addWidget(label(version, 13, MUTED))
+        row.addWidget(label(version, 13, "muted"))
         row.addStretch()
         row.addWidget(Button("Releases", "circle-arrow-down", self.releases, "quiet"))
         self.check = Button("Check for updates", "refresh-cw", self.check_updates)
         row.addWidget(self.check)
         box.addLayout(row)
         self.update_status = label(
-            "The launcher checks for updates when it opens", 14, MUTED
+            "The launcher checks for updates when it opens", 14, "muted"
         )
         self.update_status.setWordWrap(True)
         box.addWidget(self.update_status)
@@ -404,10 +406,11 @@ class App(QWidget):
             ("Ctrl+F", "Find a voice"),
             ("Esc", "Stop"),
         ):
-            key = label(QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText), 12)
-            key.setStyleSheet(f"background:{FIELD}; padding:2px 6px; border-radius:4px")
+            key = label(
+                QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText), 12, "keycap"
+            )
             shortcuts.addWidget(key)
-            shortcuts.addWidget(label(title, 13, MUTED))
+            shortcuts.addWidget(label(title, 13, "muted"))
             shortcuts.addSpacing(8)
         shortcuts.addStretch()
         box.addLayout(shortcuts)
@@ -444,19 +447,19 @@ class App(QWidget):
         self.input.setMinimumContentsLength(6)
         self.input.currentTextChanged.connect(self.input.setToolTip)
 
-        def channel(column, title, color):
+        def channel(column, title, *, output=False):
             heading = layout(horizontal=True, gap=12)
-            heading.addWidget(label(title, 13, SECONDARY, 500))
-            meter = Meter(color)
+            heading.addWidget(label(title, 13, "secondary", 500))
+            meter = Meter(output=output)
             meter.setAccessibleName(f"{title} level")
             heading.addWidget(meter, 1)
             column.addLayout(heading)
             return meter
 
-        self.input_meter = channel(left, "Mic input", LIVE)
+        self.input_meter = channel(left, "Mic input")
         left.addWidget(self.input)
         devices.addLayout(left, 1)
-        self.output_meter = channel(right, "Virtual mic", ACCENT)
+        self.output_meter = channel(right, "Virtual mic", output=True)
         self.output = Button("", "settings-2", lambda: self.navigate(2), "device")
         self.output.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         right.addWidget(self.output)
@@ -470,7 +473,7 @@ class App(QWidget):
         devices.addWidget(self.mute, 0, Qt.AlignmentFlag.AlignBottom)
         devices.addWidget(self.start, 0, Qt.AlignmentFlag.AlignBottom)
         box.addLayout(devices)
-        self.status = label("", 13, MUTED)
+        self.status = label("", 13, "muted")
         self.status.setWordWrap(True)
         self.status.setMinimumHeight(20)
         box.addWidget(self.status)
@@ -521,6 +524,17 @@ class App(QWidget):
         self.navigate(1)
         self.roster.search.setFocus()
         self.roster.search.selectAll()
+
+    def update_icons(self):
+        self.setWindowIcon(icon("audio-lines", visuals.colors.accent, 48))
+        self.mark.setPixmap(icon("audio-lines", visuals.colors.ink, 28).pixmap(28, 28))
+        self.roster.search_icon.setIcon(icon("search", visuals.colors.muted))
+
+    def change_day_mode(self, checked):
+        self.prefs.setValue("dayMode", checked)
+        visuals.apply_palette(QApplication.instance(), visuals.DAY if checked else visuals.GRAPHITE)
+        self.update_icons()
+        self.refresh_controls()
 
     def reduce_motion(self, checked):
         if checked:
@@ -663,27 +677,28 @@ class App(QWidget):
         self.submit("text", text)
 
     def guide(self):
+        colors = visuals.colors
         if self.error:
-            message, color = self.error, ERROR
+            message, color = self.error, colors.error
         elif self.progress or self.busy:
-            message, color = self.progress or MESSAGES[self.busy], WARN
+            message, color = self.progress or MESSAGES[self.busy], colors.warn
         elif self.muted:
-            message, color = "Microphone muted. Audio already playing can finish.", WARN
+            message, color = "Microphone muted. Audio already playing can finish.", colors.warn
         elif self.listening:
-            message, color = "Listening. Speak in Hindi or English, then pause to send.", LIVE
+            message, color = "Listening. Speak in Hindi or English, then pause to send.", colors.live
         elif self.agent not in self.ready:
-            message, color = f"Download {BY_ID[self.agent][1]} to use this voice", MUTED
+            message, color = f"Download {BY_ID[self.agent][1]} to use this voice", colors.muted
         elif not self.route:
-            message, color = "Open Settings to set up your virtual mic.", WARN
+            message, color = "Open Settings to set up your virtual mic.", colors.warn
         elif not self.input.count():
             message, color = (
                 "Connect a microphone and refresh devices in Settings. Typed speech is available.",
-                WARN,
+                colors.warn,
             )
         else:
             message, color = (
                 f"Select {self.output_name} as the microphone in your call",
-                MUTED,
+                colors.muted,
             )
         self.status.setText(message)
         self.status.setStyleSheet(f"color:{color}")
@@ -746,9 +761,10 @@ class App(QWidget):
                 elif self.busy in ("test", "text"):
                     caption = "Speaking" if self.engine.playback else "Preparing speech…"
                 self.badge.setText(caption)
-                color = LIVE if state in ("Ready", "Active") and not self.muted else WARN
+                ready_to_speak = state in ("Ready", "Active") and not self.muted
+                color = visuals.colors.live if ready_to_speak else visuals.colors.warn
                 self.signal.setStyleSheet(
-                    f"background:{ERROR if failed else color}; border-radius:4px"
+                    f"background:{visuals.colors.error if failed else color}; border-radius:4px"
                 )
             tile.status(selected, state)
             tile.setEnabled(self.busy not in ("scan", "download", "setup"))

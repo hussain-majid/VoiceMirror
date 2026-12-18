@@ -386,9 +386,9 @@
   ],
   "narrative": {
     "northStar": "Graphite audio console",
-    "overview": "A player glancing away from a game should recognize the selected voice by its portrait and find Stop in the same place every time. Each voice brings its own color through the portrait. The controls keep their contrast as voices change.\n\nThe dark studio keeps the device names, input level and destination together. Text explains what the microphone is doing even when both meters are silent.",
+    "overview": "A player glancing away from a game should recognize the selected voice by its portrait and find Stop in the same place every time. Each voice brings its own color through the portrait. The controls keep their contrast as voices change.\n\nThe studio keeps the device names, input level and destination together. Text explains what the microphone is doing even when both meters are silent.",
     "keyCharacteristics": [
-      "Color portraits with opaque graphite captions",
+      "Color portraits with opaque captions",
       "Separate cues for selection, readiness and capture",
       "A fixed audio strip with a right-aligned transport"
     ],

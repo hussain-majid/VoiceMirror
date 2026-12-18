@@ -1,6 +1,6 @@
 ---
 name: VoiceMirror Studio
-description: A dark desktop voice roster with a persistent signal path.
+description: A desktop voice roster with two color modes and a persistent signal path.
 colors:
   background: "#131416"
   surface: "#1D1E21"
@@ -52,15 +52,20 @@ components:
 
 A player glancing away from a game should recognize the selected voice by its portrait and find Stop in the same place every time. Each voice brings its own color through the portrait. The controls keep their contrast as voices change.
 
-The dark studio keeps the device names, input level and destination together. Text explains what the microphone is doing even when both meters are silent.
+The studio keeps the device names, input level and destination together. Text explains what the microphone is doing even when both meters are silent.
 
 **Key Characteristics**
-- Color portraits with opaque graphite captions
+- Color portraits with opaque captions
 - Separate cues for selection, readiness and capture
 - A fixed audio strip with a right-aligned transport
 
 ## Colors
-Lavender marks selection, primary actions and output levels. Mint marks readiness, listening and input levels. Amber signals setup, work in progress or mute. Coral marks errors and Stop. Use graphite text on filled lavender and coral buttons. Keep character hues inside the artwork.
+In the default graphite mode, lavender marks selection, primary actions and output levels. Mint marks readiness, listening and input levels. Amber signals setup, work in progress or mute. Coral marks errors and Stop. Use graphite text on filled lavender and coral buttons. Keep character hues inside the artwork.
+
+### Day mode
+Settings → Day mode changes the palette immediately and saves the preference locally. Preserve layout, focus, voice, audio routing and tuning. Reuse the transparent cached artwork across both modes.
+
+Use a cool gray canvas `#F3F4F7`, white panels, `#EDEEF3` fields, `#CDD0DB` seams and `#E4E7EF` portrait backdrops. Text uses `#191B25`, `#394052` and `#555D70`. Use deep violet `#6040B7` for the main action, selection and output, with `#E9E2FF` on selected tabs. Green `#087256` marks live signals, amber `#8A5004` indicates pending work and red `#B02C3B` marks errors and Stop. Use light text on violet and red fills.
 
 ## Typography
 Use bundled DM Sans with the Qt application font as fallback. Qt supplies line metrics. Reserve the stage sizes for the selected name. Use page for Settings, heading for the brand and roster, and panel for section titles. Pair medium body copy with medium actions and semibold tuning values. Use tabular figures for meters. Use sentence case and left-align descriptions.

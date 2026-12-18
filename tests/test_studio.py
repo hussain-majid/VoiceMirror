@@ -10,13 +10,13 @@ from unittest.mock import Mock, patch
 
 from voice_mirror import bootstrap as b
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from voice_mirror.app import App, theme
 from voice_mirror.studio import Studio, inventory
-from voice_mirror.visuals import BG, font, keyboard_focus
+from voice_mirror.visuals import DAY, GRAPHITE, apply_palette, font, keyboard_focus
 from characters import BY_ID
 
 
@@ -85,12 +85,75 @@ class StudioTests(unittest.TestCase):
         theme(cls.qt)
 
     def setUp(self):
-        with patch.object(Studio, "worker", lambda self: None), patch.object(App, "scan", lambda self: None):
-            self.window = App()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = str(Path(directory.name) / "prefs.ini")
+        self.addCleanup(self.reset_palette)
+        self.window = self.make_window()
         self.addCleanup(self.window.close)
         self.window.inventory(({"clove", "cypher"}, {"cypher"}))
         self.window.apply_devices(([(7, "USB")], 7, "", True, "CloveVoiceMic"))
         self.window.refresh_controls()
+
+    def reset_palette(self):
+        if self.qt.palette().window().color().name() != GRAPHITE.bg:
+            apply_palette(self.qt, GRAPHITE)
+
+    def make_window(self):
+        prefs = QSettings(self.path, QSettings.Format.IniFormat)
+        with (
+            patch("voice_mirror.app.QSettings", return_value=prefs),
+            patch.object(Studio, "worker", lambda self: None),
+            patch.object(App, "scan", lambda self: None),
+        ):
+            return App()
+
+    def test_day_mode_survives_restart_and_can_be_disabled(self):
+        app = self.show_studio()
+        self.assertFalse(app.day_mode.isChecked())
+        app.navigate(2)
+        app.day_mode.click()
+        app.prefs.sync()
+        app.close()
+        self.reset_palette()
+        reopened = self.make_window()
+        self.addCleanup(reopened.close)
+        self.assertTrue(reopened.day_mode.isChecked())
+        self.assertEqual(self.qt.palette().window().color().name(), DAY.bg.lower())
+        reopened.day_mode.click()
+        self.assertFalse(reopened.prefs.value("dayMode", True, type=bool))
+        self.assertEqual(self.qt.palette().window().color().name(), GRAPHITE.bg)
+
+    def test_day_mode_preserves_audio_and_reuses_cached_art(self):
+        app = self.show_studio(840, 660)
+        app.listening = True
+        app.pitch.setValue(3)
+        app.entry.setText("Draft")
+        app.refresh_controls()
+        tile = app.roster.tiles[app.agent]
+        original = tile.grab().toImage()
+        cached = app.portraits.cache[app.agent][208]
+        session = app.engine.session
+        app.navigate(2)
+        with patch.object(app.portraits, "load") as load:
+            app.day_mode.click()
+            self.qt.processEvents()
+            load.assert_not_called()
+        self.assertEqual(app.page, 2)
+        self.assertTrue(app.listening)
+        self.assertEqual(app.engine.session, session)
+        self.assertTrue(app.engine.jobs.empty())
+        self.assertEqual(app.pitch.value(), 3)
+        self.assertEqual(app.entry.text(), "Draft")
+        self.assertEqual(app.input.currentData(), 7)
+        self.assertIs(app.portraits.cache[app.agent][208], cached)
+        app.navigate(0)
+        self.qt.processEvents()
+        light = tile.grab().toImage()
+        self.assertNotEqual(original, light)
+        self.assertEqual(light.pixelColor(0, 0).name(), DAY.bg.lower())
+        app.day_mode.click()
+        self.assertEqual(original, tile.grab().toImage())
 
     def test_typed_line(self):
         self.window.entry.setText("  hello  ")
@@ -192,7 +255,7 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(roster.scroll.verticalScrollBar().maximum(), 0)
             body = roster.scroll.widget()
             image = body.grab().toImage()
-            self.assertEqual(image.pixelColor(image.width() - 10, 30).name(), BG)
+            self.assertEqual(image.pixelColor(image.width() - 10, 30).name(), GRAPHITE.bg)
             self.assertEqual(roster.tiles["cypher"].x() - roster.tiles["clove"].width(), 12)
 
     def test_reversing_navigation_and_reduced_motion(self):

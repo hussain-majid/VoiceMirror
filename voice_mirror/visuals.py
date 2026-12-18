@@ -3,6 +3,7 @@
 import json
 import math
 import time
+from dataclasses import dataclass
 from functools import lru_cache
 
 from PySide6.QtCore import (
@@ -47,17 +48,41 @@ from .bootstrap import BUNDLE_DIR
 from .config import ASSETS_DIR
 
 ART = BUNDLE_DIR / "assets"
-BG, PANEL, FIELD, LINE = "#131416", "#1D1E21", "#28292D", "#3A3B40"
-SECONDARY = "#C7C8CE"
-PORTRAIT = "#292A2E"
-INK, MUTED, ACCENT, LIVE, WARN, ERROR = (
-    "#F4F4F5",
-    "#A6A8B0",
-    "#C3ADFF",
-    "#80DCBA",
-    "#EFCB89",
-    "#FF9B99",
+
+
+@dataclass(frozen=True)
+class Colors:
+    bg: str
+    panel: str
+    field: str
+    line: str
+    portrait: str
+    ink: str
+    secondary: str
+    muted: str
+    accent: str
+    live: str
+    warn: str
+    error: str
+    selected: str
+    disabled: str
+    disabled_track: str
+    scroll: str
+
+
+GRAPHITE = Colors(
+    bg="#131416", panel="#1D1E21", field="#28292D", line="#3A3B40", portrait="#292A2E",
+    ink="#F4F4F5", secondary="#C7C8CE", muted="#A6A8B0", accent="#C3ADFF",
+    live="#80DCBA", warn="#EFCB89", error="#FF9B99", selected="#302F38",
+    disabled="#999BA4", disabled_track="#4E5057", scroll="#494B52",
 )
+DAY = Colors(
+    bg="#F3F4F7", panel="#FFFFFF", field="#EDEEF3", line="#CDD0DB", portrait="#E4E7EF",
+    ink="#191B25", secondary="#394052", muted="#555D70", accent="#6040B7",
+    live="#087256", warn="#8A5004", error="#B02C3B", selected="#E9E2FF",
+    disabled="#707589", disabled_track="#AAAFBD", scroll="#969CAE",
+)
+colors = GRAPHITE
 CENTER = Qt.AlignmentFlag.AlignCenter
 LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 SMOOTH = Qt.TransformationMode.SmoothTransformation
@@ -72,52 +97,63 @@ def theme(app):
     if hasattr(QFont, "Tag"):
         font.setFeature(QFont.Tag("tnum"), 1)
     app.setFont(font)
+    apply_palette(app, GRAPHITE)
+
+
+def apply_palette(app, scheme):
+    global colors
+    colors = scheme
     palette = app.palette()
     for role, color in (
-        ("Window", BG),
-        ("WindowText", INK),
-        ("Base", FIELD),
-        ("Button", FIELD),
-        ("Text", INK),
-        ("ButtonText", INK),
-        ("PlaceholderText", MUTED),
-        ("Highlight", ACCENT),
-        ("HighlightedText", BG),
-        ("ToolTipBase", FIELD),
-        ("ToolTipText", INK),
+        ("Window", colors.bg),
+        ("WindowText", colors.ink),
+        ("Base", colors.field),
+        ("Button", colors.field),
+        ("Text", colors.ink),
+        ("ButtonText", colors.ink),
+        ("PlaceholderText", colors.muted),
+        ("Highlight", colors.accent),
+        ("HighlightedText", colors.bg),
+        ("ToolTipBase", colors.field),
+        ("ToolTipText", colors.ink),
     ):
         palette.setColor(getattr(QPalette.ColorRole, role), QColor(color))
     app.setPalette(palette)
+    check_fill = colors.selected if colors is DAY else colors.accent
     app.setStyleSheet(f"""
-        QFrame#panel {{background:{PANEL}; border:1px solid {LINE}; border-radius:16px;}}
-        QFrame#dock {{background:{PANEL}; border-top:1px solid {LINE};}}
+        QLabel {{color:{colors.ink}; background:transparent;}}
+        QLabel#secondary {{color:{colors.secondary};}}
+        QLabel#muted {{color:{colors.muted};}}
+        QLabel#keycap {{background:{colors.field}; padding:2px 6px; border-radius:4px;}}
+        QFrame#panel {{background:{colors.panel}; border:1px solid {colors.line}; border-radius:16px;}}
+        QFrame#dock {{background:{colors.panel}; border-top:1px solid {colors.line};}}
         QLineEdit, QComboBox, QPlainTextEdit {{
-            background:{FIELD}; border:1px solid {LINE}; padding:0 12px; border-radius:8px;
-            min-height:38px; selection-background-color:{ACCENT}; selection-color:{BG};
+            background:{colors.field}; border:1px solid {colors.line}; padding:0 12px; border-radius:8px;
+            min-height:38px; selection-background-color:{colors.accent}; selection-color:{colors.bg};
         }}
-        QPlainTextEdit {{padding:12px; color:{MUTED};}}
+        QPlainTextEdit {{padding:12px; color:{colors.muted};}}
         QComboBox::drop-down {{border:0; width:24px;}}
         QComboBox::down-arrow {{image:url("{(ART / "icons/chevron-down.svg").as_posix()}"); width:16px; height:16px;}}
-        QComboBox QAbstractItemView {{background:{FIELD}; padding:4px; outline:none;}}
+        QComboBox QAbstractItemView {{background:{colors.field}; padding:4px; outline:none;}}
         QComboBox::item {{min-height:32px;}}
-        QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{border:1px solid {ACCENT};}}
+        QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{border:1px solid {colors.accent};}}
         QSlider {{height:20px;}}
-        QSlider::groove:horizontal {{height:4px; border-radius:2px; background:{LINE};}}
-        QSlider::sub-page:horizontal {{background:{ACCENT}; border-radius:2px;}}
-        QSlider::handle:horizontal {{background:{INK}; width:12px; margin:-4px 0; border-radius:6px;}}
-        QSlider::handle:horizontal:focus {{border:2px solid {ACCENT};}}
-        QSlider::handle:horizontal:disabled, QSlider::sub-page:horizontal:disabled {{background:#4E5057;}}
+        QSlider::groove:horizontal {{height:4px; border-radius:2px; background:{colors.line};}}
+        QSlider::sub-page:horizontal {{background:{colors.accent}; border-radius:2px;}}
+        QSlider::handle:horizontal {{background:{colors.ink}; width:12px; margin:-4px 0; border-radius:6px;}}
+        QSlider::handle:horizontal:focus {{border:2px solid {colors.accent};}}
+        QSlider::handle:horizontal:disabled, QSlider::sub-page:horizontal:disabled {{background:{colors.disabled_track};}}
         QScrollArea {{background:transparent; border:none;}}
         QScrollBar:vertical {{background:transparent; width:8px;}}
-        QScrollBar::handle:vertical {{background:#494B52; border-radius:4px; min-height:32px;}}
+        QScrollBar::handle:vertical {{background:{colors.scroll}; border-radius:4px; min-height:32px;}}
         QScrollBar::handle:vertical:disabled {{background:transparent;}}
         QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {{height:0;}}
         QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical {{background:none;}}
         QCheckBox {{spacing:8px; padding:4px;}}
-        QCheckBox::indicator {{width:16px; height:16px; border-radius:4px; border:1px solid {MUTED};}}
-        QCheckBox::indicator:checked {{background:{ACCENT}; image:url("{(ART / "icons/check.svg").as_posix()}");}}
-        QCheckBox:focus {{color:{ACCENT};}}
-        QToolTip {{color:{INK}; background:{FIELD}; padding:6px; border:1px solid {LINE};}}
+        QCheckBox::indicator {{width:16px; height:16px; border-radius:4px; border:1px solid {colors.muted};}}
+        QCheckBox::indicator:checked {{background:{check_fill}; border-color:{colors.accent}; image:url("{(ART / "icons/check.svg").as_posix()}");}}
+        QCheckBox:focus {{color:{colors.accent};}}
+        QToolTip {{color:{colors.ink}; background:{colors.field}; padding:6px; border:1px solid {colors.line};}}
     """)
 
 
@@ -143,16 +179,16 @@ def font(size, weight=500):
     return face
 
 
-def label(text, size=14, color=INK, weight=500):
+def label(text, size=14, role="ink", weight=500):
     widget = QLabel(text)
     widget.setTextFormat(Qt.TextFormat.PlainText)
     widget.setFont(font(size, weight))
-    widget.setStyleSheet(f"color:{color}; background:transparent")
+    widget.setObjectName(role)
     return widget
 
 
 @lru_cache(maxsize=128)
-def icon(name, color=INK, size=18):
+def icon(name, color, size=18):
     source = (ART / "icons" / f"{name}.svg").read_bytes()
     source = source.replace(b"currentColor", color.encode()).replace(
         b'stroke-width="2"', b'stroke-width="1.75"'
@@ -244,34 +280,34 @@ class Button(QPushButton):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         bg, ink = {
-            "primary": (ACCENT, BG),
-            "stop": (ERROR, BG),
-            "quiet": ("transparent", MUTED),
-            "selected": ("#302F38", ACCENT),
-            "normal": (FIELD, INK),
-            "tab": (FIELD, ACCENT),
-            "device": (FIELD, INK),
+            "primary": (colors.accent, colors.bg),
+            "stop": (colors.error, colors.bg),
+            "quiet": ("transparent", colors.muted),
+            "selected": (colors.selected, colors.accent),
+            "normal": (colors.field, colors.ink),
+            "tab": (colors.selected if colors is DAY else colors.field, colors.accent),
+            "device": (colors.field, colors.ink),
         }[self.kind]
         if self.kind in ("primary", "stop"):
-            bg = mix(ACCENT, ERROR, self.live)
+            bg = mix(colors.accent, colors.error, self.live)
         if not self.isEnabled():
-            bg, ink = FIELD, "#999BA4"
+            bg, ink = colors.field, colors.disabled
         elif self.isDown():
-            bg = mix(bg, BG, 0.24)
+            bg = mix(bg, colors.bg, 0.24)
         elif self.hover:
             bg = mix(
                 bg,
-                INK if self.kind != "quiet" else FIELD,
+                colors.ink if self.kind != "quiet" else colors.field,
                 self.hover * (1 if self.kind == "quiet" else 0.13),
             )
         p.setBrush(QColor(bg))
-        border = QPen(QColor(LINE), 1) if self.kind in ("normal", "device") else Qt.PenStyle.NoPen
-        p.setPen(QPen(QColor(INK), 2) if keyboard_focus(self) else border)
+        border = QPen(QColor(colors.line), 1) if self.kind in ("normal", "device") else Qt.PenStyle.NoPen
+        p.setPen(QPen(QColor(colors.ink), 2) if keyboard_focus(self) else border)
         p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
         p.setPen(QColor(ink))
         if self.kind == "device":
             p.drawText(self.rect().adjusted(12, 0, -36, 0), LEFT, self.text())
-            icon(self.glyph, MUTED).paint(p, self.width() - 30, (self.height() - 18) // 2, 18, 18)
+            icon(self.glyph, colors.muted).paint(p, self.width() - 30, (self.height() - 18) // 2, 18, 18)
             return
         x = (self.width() - self.sizeHint().width() + 28) // 2
         if self.glyph:
@@ -297,7 +333,7 @@ class Portraits(QObject):
         self.pool.setMaxThreadCount(2)
 
     def color(self, slug):
-        return QColor(self.metadata.get(slug, {}).get("accent", ACCENT))
+        return QColor(self.metadata.get(slug, {}).get("accent", colors.accent))
 
     def load(self, scale, first):
         if self.scale == scale:
@@ -336,15 +372,16 @@ def compose(image, width, scale, top):
     """Prepare a neutral portrait crop on the decoding worker."""
     stage = width == 340
     height = 268 if stage else 104
-    surface = QImage(round(width * scale), round(height * scale), QImage.Format.Format_RGB32)
+    surface = QImage(round(width * scale), round(height * scale), QImage.Format.Format_ARGB32_Premultiplied)
     surface.setDevicePixelRatio(scale)
-    surface.fill(QColor(PANEL if stage else PORTRAIT))
+    surface.fill(Qt.GlobalColor.transparent)
     with QPainter(surface) as p:
         p.drawImage(QPointF(0, -42 if stage else -top), image)
         if stage:
-            # Only feather the image edge into the plain text area.
+            # Cache alpha, so switching the panel color never requires a decode.
+            p.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
             edge = QLinearGradient(0, 0, 112, 0)
-            edge.setColorAt(0, QColor(PANEL))
+            edge.setColorAt(0, QColor(Qt.GlobalColor.black))
             edge.setColorAt(1, QColor(Qt.GlobalColor.transparent))
             p.fillRect(QRectF(0, 0, 112, height), edge)
     return surface
@@ -355,13 +392,12 @@ def art(p, rect, slug, portraits, stage=False):
     x = rect.width() - width if stage else (rect.width() - width) // 2
     image = portraits.cache.get(slug, {}).get(width)
     if image is not None:
-        if stage:
-            p.fillRect(rect, QColor(PANEL))
+        p.fillRect(rect, QColor(colors.panel if stage else colors.portrait))
         p.drawImage(QPointF(x, -24 if stage and rect.height() < 210 else 0), image)
     else:
-        p.fillRect(rect, mix(PANEL, portraits.color(slug), 0.16))
+        p.fillRect(rect, mix(colors.panel, portraits.color(slug), 0.16))
         p.setFont(font(48 if stage else 32, 600))
-        p.setPen(QColor(INK))
+        p.setPen(QColor(colors.ink))
         p.drawText(QRectF(x, 0, width, rect.height()), CENTER, BY_ID[slug][1][:2].upper())
 
 
@@ -404,7 +440,7 @@ class Stage(QWidget):
         art(p, self.rect(), self.slug, self.portraits, True)
         p.setOpacity(1)
         p.setClipping(False)
-        p.setPen(QPen(QColor(LINE), 1))
+        p.setPen(QPen(QColor(colors.line), 1))
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 16, 16)
 
 
@@ -450,6 +486,7 @@ class Tile(QAbstractButton):
         image = self.portraits.cache.get(self.slug, {}).get(208)
         key = (
             self.size(),
+            colors,
             scale,
             self.badge,
             self.selected,
@@ -459,14 +496,16 @@ class Tile(QAbstractButton):
         if self._surface_key != key:
             self._surface = QPixmap(self.size() * scale)
             self._surface.setDevicePixelRatio(scale)
-            self._surface.fill(QColor(BG))
+            self._surface.fill(QColor(colors.bg))
             with QPainter(self._surface) as buffer:
                 self._draw(buffer)
             self._surface_key = key
         p.drawPixmap(0, 0, self._surface)
         if self.hover:
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.fillPath(self._clip, QColor(255, 255, 255, int(self.hover * 18)))
+            tint = QColor(colors.ink)
+            tint.setAlpha(int(self.hover * 18))
+            p.fillPath(self._clip, tint)
 
     def _draw(self, p):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -474,37 +513,37 @@ class Tile(QAbstractButton):
         clip.addRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 12, 12)
         p.setClipPath(clip)
         art(p, self.rect().adjusted(0, 0, 0, -56), self.slug, self.portraits)
-        p.fillRect(0, 104, self.width(), 56, QColor(FIELD if self.selected else PANEL))
+        p.fillRect(0, 104, self.width(), 56, QColor(colors.field if self.selected else colors.panel))
         self._clip = clip
         p.setFont(font(16, 600))
-        p.setPen(QColor(INK))
+        p.setPen(QColor(colors.ink))
         p.drawText(12, 126, self.text())
         p.setFont(font(12, 500))
-        color = {"Active": LIVE, "Loading": WARN}.get(self.badge, MUTED)
+        color = {"Active": colors.live, "Loading": colors.warn}.get(self.badge, colors.muted)
         if self.badge == "Download":
             icon("download", color, 14).paint(p, 12, 132, 14, 14)
         else:
-            p.setBrush(QColor(LIVE if self.badge == "Ready" else color))
+            p.setBrush(QColor(colors.live if self.badge == "Ready" else color))
             p.setPen(Qt.PenStyle.NoPen)
             p.drawEllipse(12, 136, 8, 8)
         p.setPen(QColor(color))
         p.drawText(32 if self.badge == "Download" else 28, 144, self.badge)
         if self.selected:
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(ACCENT))
+            p.setBrush(QColor(colors.accent))
             p.drawEllipse(self.width() - 32, 116, 20, 20)
-            icon("check", BG, 16).paint(p, self.width() - 30, 118, 16, 16)
+            icon("check", colors.bg, 16).paint(p, self.width() - 30, 118, 16, 16)
         p.setClipping(False)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        edge = INK if keyboard_focus(self) else ACCENT if self.selected else LINE
+        edge = colors.ink if keyboard_focus(self) else colors.accent if self.selected else colors.line
         p.setPen(QPen(QColor(edge), 2 if keyboard_focus(self) or self.selected else 1))
         p.drawPath(clip)
 
 
 class Meter(QWidget):
-    def __init__(self, color):
+    def __init__(self, *, output=False):
         super().__init__()
-        self.color = QColor(color)
+        self.output = output
         self.setFixedHeight(16)
         self.setToolTip("Smoothed signal level in dBFS, before device gain")
         self.value = 0
@@ -545,11 +584,13 @@ class Meter(QWidget):
         width = self.track_width()
         if width < self.width():
             p.setFont(font(12))
-            p.setPen(QColor(MUTED))
+            p.setPen(QColor(colors.muted))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, self.readout)
         count = self.segments()
         lit = round(self.value * count)
+        signal = QColor(colors.accent if self.output else colors.live)
+        track = QColor(colors.line)
         for i in range(count):
             x = i * (width + 2) // count
             end = (i + 1) * (width + 2) // count - 2
-            p.fillRect(x, 4, end - x, 8, self.color if i < lit else QColor(LINE))
+            p.fillRect(x, 4, end - x, 8, signal if i < lit else track)
