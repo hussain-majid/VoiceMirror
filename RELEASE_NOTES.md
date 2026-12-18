@@ -1,12 +1,19 @@
-VoiceMirror now has a compact, always-on-top voice bar, live microphone levels,
-typed speech, and improved Ubuntu audio routing. Press Ctrl+M to switch views,
-Ctrl+Space to toggle the mic, and Esc to stop listening while the app has focus.
+## VoiceMirror Studio
 
-Download the launcher for your system. Python 3.12 is recommended.
-On Linux, run `chmod +x VoiceMirror-Linux` then `./VoiceMirror-Linux`.
-See the [Ubuntu setup instructions](https://github.com/hussain-majid/VoiceMirror#ubuntu-desktop-setup)
-for native dependencies.
+Switch voices during a call or game while keeping the microphone controls in reach.
 
-**Upgrading from v0.1.16 or earlier?** Replace your launcher manually once.
-New launchers check for application updates at startup. Existing voice assets
-stay in the same per-user directory.
+- Search all 26 characters by name, see their portraits and check which voices are ready to use.
+- Switch between downloaded voices from Studio or the compact, always-on-top bar.
+- Monitor input and rendered output levels, mute capture, adjust pitch and tune index influence when a voice has an index.
+- Use Settings for virtual microphone setup, device refresh, reduced motion and update checks.
+- Load models and portraits in the background. This release also addresses a speech generation failure on the GTX 1650.
+
+VoiceMirror processes one sentence at a time. Mute stops capture and clears pending speech. A line already playing can finish.
+
+## Installing or upgrading
+
+Download the launcher for your system below. Python 3.12 is recommended. The first launch installs the new Qt interface and may take a few minutes.
+
+On Linux, follow the [Ubuntu setup instructions](https://github.com/hussain-majid/VoiceMirror/blob/v0.3.0/README.md#ubuntu-desktop-setup), then run `chmod +x VoiceMirror-Linux` and `./VoiceMirror-Linux`.
+
+If you use the v0.2.0 launcher, reopen it while online to update the app. If you use v0.1.16 or earlier, download a new launcher once. Existing voices stay in your per-user data directory.
