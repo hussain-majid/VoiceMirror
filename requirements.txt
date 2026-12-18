@@ -1,9 +1,10 @@
 # Requires Python 3.12 (NOT 3.14): infer-rvc-python needs faiss-cpu==1.10.0, which has no 3.14 wheel.
-# NOTE: torch is NOT in this file on purpose. voice_mirror/bootstrap.py
-# installs the right torch for YOUR machine first:
-#   NVIDIA GPU -> torch from https://download.pytorch.org/whl/cu128
-#   No GPU / macOS -> torch from https://download.pytorch.org/whl/cpu
-# That is why the download is small and each machine only gets what it needs.
+# The Mac pins also repair existing installs when the updater runs pip -r.
+# RVC 1.3.1 imports torch.jit.script, which is missing in torch 2.16.
+torch==2.11.0 ; sys_platform == "darwin"
+torchaudio==2.11.0 ; sys_platform == "darwin"
+torchvision==0.26.0 ; sys_platform == "darwin"
+# Linux and Windows select their CPU/CUDA torch build in bootstrap.py.
 faster-whisper
 qwen-tts
 huggingface_hub

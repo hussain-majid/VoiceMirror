@@ -3,6 +3,7 @@
 import gc
 import json
 import queue
+import shutil
 import subprocess
 import threading
 import time
@@ -52,6 +53,9 @@ def devices():
         default = sd.default.device[0]
     except Exception as exc:  # noqa: BLE001 - device APIs expose backend-specific errors
         error = f"Input unavailable: {exc}"
+    if current_os() == "Darwin" and not shutil.which("sox"):
+        detail = "SoX is missing. In Settings, choose Set up virtual mic or run brew install sox."
+        return inputs, default, f"{error} {detail}".strip(), False, VIRTUAL_MIC
     try:
         return inputs, default, error, route_ready(), output_name()
     except Exception as exc:  # noqa: BLE001 - allow browsing voices with no audio host
@@ -72,6 +76,8 @@ def setup_route():
     else:
         platform = "linux" if system == "Linux" else "macos"
         cmd = ["bash", str(scripts / f"setup_virtual_mic_{platform}.sh")]
+        if system == "Darwin" and route_ready():
+            cmd.append("--sox-only")
     result = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=300)
     details = (result.stdout + result.stderr).strip()
     if result.returncode:

@@ -231,21 +231,23 @@ def install_runtime(gpu: bool, python_cmd: str) -> bool:
         return False
     vp = str(venv_python())
     run([vp, "-m", "pip", "install", "-U", "pip"], check=False)
-    index = TORCH_GPU_INDEX if gpu else TORCH_CPU_INDEX
-    log(f"Downloading torch ({mode})…")
-    r = run([vp, "-m", "pip", "install", "torch",
-                        "--index-url", index])
-    if r.returncode != 0:
-        if gpu:
-            log("CUDA torch failed — falling back to CPU torch.")
-            gpu = False
-            mode = "CPU-only"
-            r = run([vp, "-m", "pip", "install", "torch",
-                                "--index-url", TORCH_CPU_INDEX])
+    # On macOS install the matched torch wheels in the same resolution as RVC.
+    if current_os() != "Darwin":
+        index = TORCH_GPU_INDEX if gpu else TORCH_CPU_INDEX
+        log(f"Downloading torch ({mode})…")
+        r = run([vp, "-m", "pip", "install", "torch",
+                            "--index-url", index])
         if r.returncode != 0:
-            log("ERROR: torch install failed.")
-            return False
-    log("Downloading the other libraries…")
+            if gpu:
+                log("CUDA torch failed — falling back to CPU torch.")
+                gpu = False
+                mode = "CPU-only"
+                r = run([vp, "-m", "pip", "install", "torch",
+                                    "--index-url", TORCH_CPU_INDEX])
+            if r.returncode != 0:
+                log("ERROR: torch install failed.")
+                return False
+    log("Downloading voice libraries…")
     r = run([vp, "-m", "pip", "install", "-r",
                         str(BUNDLE_DIR / "requirements.txt")])
     if r.returncode != 0:
@@ -263,6 +265,13 @@ def install_runtime(gpu: bool, python_cmd: str) -> bool:
 
 def ensure_runtime() -> Path | None:
     """Make sure .venv exists for THIS machine. Returns venv python, or None."""
+    if current_os() == "Darwin":
+        # Finder does not inherit the user's shell profile. Keep explicit
+        # choices first, then look for Homebrew tools and python.org Python.
+        paths = os.environ.get("PATH", "").split(os.pathsep)
+        paths.extend(["/opt/homebrew/bin", "/usr/local/bin",
+                      "/Library/Frameworks/Python.framework/Versions/3.12/bin"])
+        os.environ["PATH"] = os.pathsep.join(dict.fromkeys(p for p in paths if p))
     gpu = has_nvidia_gpu()
     if runtime_ready(gpu):
         # Upgraded source checkouts can gain UI dependencies without rebuilding torch.

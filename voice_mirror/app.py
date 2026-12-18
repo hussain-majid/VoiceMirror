@@ -46,7 +46,7 @@ from .visuals import (
 
 HINTS = {
     "Linux": "Use PipeWire or PulseAudio in your desktop session. Choose CloveVoiceMic in your call.",
-    "Darwin": "Install BlackHole with Homebrew. Allow microphone access in System Settings and select BlackHole in your call.",
+    "Darwin": "Setup uses Homebrew for SoX and BlackHole 2ch. Allow microphone access and choose BlackHole 2ch in your call.",
     "Windows": "Install VB-CABLE as administrator and restart Windows. Choose CABLE Output in your call, or Voicemeeter Output if using Voicemeeter.",
 }
 
