@@ -329,6 +329,18 @@ class StudioTests(unittest.TestCase):
                 self.assertTrue(app.main_panel.rect().contains(app.tuning.geometry()))
                 self.assertLessEqual(app.style_text.width(), max(202, app.stage.width() - 310))
 
+    def test_duplicate_microphones_keep_distinct_ids_and_preserve_selection(self):
+        app = self.window
+        app.apply_devices(([(7, "USB"), (9, "USB")], 9, "", True, "BlackHole 2ch"))
+        self.assertEqual(app.input.itemText(0), "[7] USB")
+        self.assertEqual(app.input.itemText(1), "[9] USB")
+        self.assertEqual(app.input.currentData(), 7)
+        app.input.setCurrentIndex(1)
+        app.apply_devices(([(9, "USB"), (5, "MacBook Microphone")], 5, "", True, "BlackHole 2ch"))
+        self.assertEqual(app.input.currentData(), 9)
+        self.assertEqual(app.input.currentText(), "USB")
+        self.assertEqual(app.input.itemText(1), "MacBook Microphone")
+
     def test_audio_controls_align_and_meter_readout_is_throttled(self):
         app = self.show_studio(840, 660)
         controls = [app.input, app.output, app.mute, app.start]

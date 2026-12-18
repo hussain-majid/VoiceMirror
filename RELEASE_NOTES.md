@@ -1,12 +1,23 @@
-## VoiceMirror Studio 0.4.0
+## VoiceMirror 0.4.1
 
-- Turn on **Settings → Day mode** for a light workspace. VoiceMirror remembers your choice. Graphite remains the default.
-- Find voices faster with clearer names and status labels under all 26 portraits. Both themes use softer colors and the new mirrored microphone logo.
-- Read input and virtual mic levels beside the device names. Compact mode keeps the meters, mute and stop controls in reach.
-- Switch themes without reloading portraits, changing your mic selection or losing a draft.
+This release fixes the Apple Silicon voice conversion failure in v0.4.0. It also adds a Finder app alongside the standalone Mac launcher.
 
-### Installing or upgrading
+| Platform | Download |
+| --- | --- |
+| Apple Silicon Mac | `VoiceMirror-macOS.zip` contains `VoiceMirror.app` with the VoiceMirror icon |
+| Apple Silicon Mac, standalone | `VoiceMirror-macOS` |
+| Windows | `VoiceMirror-Windows.exe` |
+| Linux | `VoiceMirror-Linux` |
 
-If you use v0.2.0 or v0.3.x, reopen VoiceMirror while online to update the studio. Your downloaded voices stay in place. Download the new launcher below to get the updated startup artwork too.
+**Mac security notice** — These Mac builds are ad hoc signed and lack Apple notarization. Gatekeeper may block them. Keep Gatekeeper enabled. The [Mac setup guide](https://github.com/hussain-majid/VoiceMirror/blob/v0.4.1/README.md#mac-setup) includes the source installation option.
 
-For a fresh installation, choose the file for your operating system. Python 3.12 is recommended. On Linux, follow the [Ubuntu setup instructions](https://github.com/hussain-majid/VoiceMirror/blob/v0.4.0/README.md#ubuntu-desktop-setup), then run `chmod +x VoiceMirror-Linux` and `./VoiceMirror-Linux`.
+### Changes
+
+- Use a compatible PyTorch, TorchAudio and TorchVision combination on macOS. The build now runs RVC inference and SoX resampling before packaging.
+- In Settings, **Set up virtual mic** can install SoX through Homebrew without reinstalling a working BlackHole driver.
+- On Mac, use **Shift–Command–L** to listen or stop and **Shift–Command–M** for Compact. These leave Spotlight and Minimize available.
+- Give portraits more headroom in short windows and show device numbers only when microphones share a name.
+
+### Upgrading
+
+Reopen an updater-enabled launcher while online to get the Studio and dependency fixes. Keep your existing voices. Download the Mac ZIP separately for the new Finder app. A first launch requires Python 3.12 and an internet connection. See the [Linux setup guide](https://github.com/hussain-majid/VoiceMirror/blob/v0.4.1/README.md#ubuntu-desktop-setup) for native audio requirements.

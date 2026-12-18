@@ -24,7 +24,8 @@ Audio already playing can finish.
 
 **Compact** keeps an always-on-top bar with a voice picker. With the window
 focused, Ctrl+M switches views, Ctrl+Space toggles listening and Esc stops
-capture or cancels pending speech. On macOS use Command for Ctrl shortcuts.
+capture or cancels pending speech. On macOS, use Shift–Command–L to listen
+or stop, Shift–Command–M for Compact, Command–F for voice search and Esc to stop.
 **Settings** provides virtual mic setup, device refresh, reduced motion,
 release checks and the session log.
 
@@ -33,16 +34,16 @@ They download newer application code automatically and keep the existing models.
 The launcher executable itself is not replaced. For v0.1.16 or earlier, download
 the new launcher once. Source checkouts use Git for updates.
 
-## Quick start — download the ONE file for YOUR system
+## Quick start
 
 From [Releases](https://github.com/hussain-majid/VoiceMirror/releases),
-download the single running file for your computer — no zip, no unzipping:
+choose the download for your computer.
 
 - **Windows:** `VoiceMirror-Windows.exe` — double-click it
-- **macOS:** `VoiceMirror-macOS` for Apple Silicon. See [Mac setup](#mac-setup) before launching.
+- **macOS:** `VoiceMirror-macOS.zip` contains the Finder app for Apple Silicon. The standalone `VoiceMirror-macOS` launcher is also available. Read [Mac setup](#mac-setup) first.
 - **Linux:** `VoiceMirror-Linux` — run it
 
-Each one is a small single file. First time you open it, it checks your
+The first time you open a launcher, it checks your
 computer and downloads only what that computer needs:
 - **NVIDIA GPU (Windows / Linux)** → CUDA torch, fast on GPU
 - **Linux or Windows without NVIDIA** → CPU torch
@@ -59,7 +60,9 @@ so it is installed once, not on every launch.
 
 The Mac download targets Apple Silicon (M-series). The launcher needs Python 3.12. Install the Xcode Command Line Tools if prompted to compile Python dependencies. VoiceMirror uses [Homebrew](https://brew.sh/) to set up [SoX](https://formulae.brew.sh/formula/sox) and [BlackHole 2ch](https://formulae.brew.sh/cask/blackhole-2ch).
 
-1. For a trusted, signed download, run `chmod +x ~/Downloads/VoiceMirror-macOS` and then `~/Downloads/VoiceMirror-macOS` in Terminal. If Gatekeeper blocks a build, use a signed release or run the reviewed source with `python3.12 install.py`. Keep Gatekeeper enabled.
+**v0.4.1 is ad hoc signed and has no Apple notarization.** Gatekeeper can block either downloaded Mac launcher. Keep Gatekeeper enabled. To run from reviewed source, open Terminal in the extracted [v0.4.1 source tree](https://github.com/hussain-majid/VoiceMirror/archive/refs/tags/v0.4.1.zip) and run `python3.12 install.py` as your normal user.
+
+1. For a release accepted by macOS, unzip `VoiceMirror-macOS.zip`, move **VoiceMirror.app** to Applications and open it. The standalone launcher also works from Terminal with `chmod +x ~/Downloads/VoiceMirror-macOS` followed by `~/Downloads/VoiceMirror-macOS`.
 2. Open **Settings → Set up virtual mic**. If Terminal approval is required, run `brew install sox` and `brew install --cask blackhole-2ch` there. Restart after installing BlackHole if it does not appear, then refresh devices.
 3. Allow microphone access when prompted. Choose a physical input in VoiceMirror and **BlackHole 2ch** as the microphone in the calling app. Keep headphones or speakers as the Mac's normal output.
 4. Try **Test voice** before joining a call. If setup fails, read the session log in Settings.
