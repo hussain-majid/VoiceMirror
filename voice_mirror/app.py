@@ -46,9 +46,18 @@ from .visuals import (
 
 HINTS = {
     "Linux": "Use PipeWire or PulseAudio in your desktop session. Choose CloveVoiceMic in your call.",
-    "Darwin": "Setup uses Homebrew for SoX and BlackHole 2ch. Allow microphone access and choose BlackHole 2ch in your call.",
+    "Darwin": "Setup uses Homebrew for SoX and BlackHole. Choose BlackHole 2ch in your call.",
     "Windows": "Install VB-CABLE as administrator and restart Windows. Choose CABLE Output in your call, or Voicemeeter Output if using Voicemeeter.",
 }
+
+# Qt maps Ctrl to Command on macOS. Avoid Spotlight and Minimize.
+LISTEN_KEY = "Ctrl+Shift+L" if sys.platform == "darwin" else "Ctrl+Space"
+COMPACT_KEY = "Ctrl+Shift+M" if sys.platform == "darwin" else "Ctrl+M"
+
+
+def shortcut_text(sequence):
+    return QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText)
+
 
 MESSAGES = {
     "start": "Preparing voice…",
@@ -231,8 +240,8 @@ class App(QWidget):
         self.frames.timeout.connect(self.animate)
         self.frames.start(100)
         for key, action in (
-            ("Ctrl+M", self.toggle_panel),
-            ("Ctrl+Space", self.start.click),
+            (COMPACT_KEY, self.toggle_panel),
+            (LISTEN_KEY, self.start.click),
             ("Esc", self.escape),
             ("Ctrl+F", self.focus_search),
         ):
@@ -259,7 +268,7 @@ class App(QWidget):
         self.current = label("", 14, "secondary", 600)
         row.addWidget(self.current)
         row.addWidget(
-            Button("Compact", "minimize-2", self.toggle_panel, "quiet", "Compact • Ctrl+M")
+            Button("Compact", "minimize-2", self.toggle_panel, "quiet", f"Compact • {shortcut_text(COMPACT_KEY)}")
         )
         self.body.addWidget(self.header)
 
@@ -402,14 +411,12 @@ class App(QWidget):
         box.addWidget(self.log, 1)
         shortcuts = layout(horizontal=True, gap=8)
         for sequence, title in (
-            ("Ctrl+Space", "Listen or stop"),
-            ("Ctrl+M", "Compact"),
+            (LISTEN_KEY, "Listen or stop"),
+            (COMPACT_KEY, "Compact"),
             ("Ctrl+F", "Find a voice"),
             ("Esc", "Stop"),
         ):
-            key = label(
-                QKeySequence(sequence).toString(QKeySequence.SequenceFormat.NativeText), 12, "keycap"
-            )
+            key = label(shortcut_text(sequence), 12, "keycap")
             shortcuts.addWidget(key)
             shortcuts.addWidget(label(title, 13, "muted"))
             shortcuts.addSpacing(8)
@@ -469,7 +476,7 @@ class App(QWidget):
         devices.addLayout(right, 1)
         self.mute = Button("Mute", "mic-off", self.toggle_mute)
         self.mute.setFixedWidth(112)
-        self.start = Button("Start listening", "mic", self.toggle, "primary", "Ctrl+Space")
+        self.start = Button("Start listening", "mic", self.toggle, "primary", shortcut_text(LISTEN_KEY))
         self.start.setFixedWidth(176)
         self.start.setFixedHeight(40)
         self.mute.setFixedHeight(40)
@@ -790,9 +797,12 @@ class App(QWidget):
         previous = self.input.currentData()
         self.input.clear()
         self.input.setPlaceholderText("No input found")
-        for i, name in inputs:
-            display = "System default" if name == "default" else name
-            self.input.addItem(f"{display}  [{i}]", i)
+        names = ["System default" if name == "default" else name for _, name in inputs]
+        for (i, _), display in zip(inputs, names):
+            # Keep the device ID in item data. Show it only to distinguish duplicates.
+            if names.count(display) > 1:
+                display = f"[{i}] {display}"
+            self.input.addItem(display, i)
         if inputs:
             index = self.input.findData(previous) if previous is not None else -1
             self.input.setCurrentIndex(

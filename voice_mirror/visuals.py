@@ -405,7 +405,7 @@ def art(p, rect, slug, portraits, stage=False):
     image = portraits.cache.get(slug, {}).get(width)
     if image is not None:
         p.fillRect(rect, QColor(colors.panel if stage else colors.portrait))
-        p.drawImage(QPointF(x, -24 if stage and rect.height() < 210 else 0), image)
+        p.drawImage(QPointF(x, -12 if stage and rect.height() < 210 else 0), image)
     else:
         p.fillRect(rect, mix(colors.panel, portraits.color(slug), 0.16))
         p.setFont(font(48 if stage else 32, 600))

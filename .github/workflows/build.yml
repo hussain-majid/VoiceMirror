@@ -1,6 +1,6 @@
 name: Build VoiceMirror
 
-# v0.1.7+: ONE direct running file per OS — NO zip.
+# Keep standalone downloads. Also publish a zipped Finder app on macOS.
 #   - Windows -> VoiceMirror-Windows.exe  (download, double-click)
 #   - macOS   -> VoiceMirror-macOS        (Apple Silicon)
 #   - Linux   -> VoiceMirror-Linux        (download, run)
@@ -87,6 +87,7 @@ jobs:
             mv dist/VoiceMirror.exe VoiceMirror-Windows.exe
           elif [ "${{ runner.os }}" = "macOS" ]; then
             mv dist/VoiceMirror VoiceMirror-macOS
+            mv dist/VoiceMirror-macOS.zip .
           else
             mv dist/VoiceMirror VoiceMirror-Linux
           fi
@@ -126,6 +127,9 @@ jobs:
             fi
           fi
           files=(artifacts/*/VoiceMirror-*)
-          [[ ${#files[@]} == 3 ]]
+          [[ ${#files[@]} == 4 ]]
+          for name in VoiceMirror-Linux VoiceMirror-Windows.exe VoiceMirror-macOS VoiceMirror-macOS.zip; do
+            test -s artifacts/*/"$name"
+          done
           gh release create "$version" "${files[@]}" --target "$GITHUB_SHA" \
             --title "VoiceMirror $version" --notes-file RELEASE_NOTES.md

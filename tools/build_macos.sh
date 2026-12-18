@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
 # Build normally on a hosted Mac. Signing is opt-in and restricted to releases.
 set -euo pipefail
+package_app() {
+    python tools/package_mac_app.py
+    codesign --force --sign "$1" "${@:2}" dist/VoiceMirror.app
+    codesign --verify --strict --verbose dist/VoiceMirror.app
+    plutil -lint dist/VoiceMirror.app/Contents/Info.plist
+}
+
+archive_app() {
+    ditto -c -k --keepParent dist/VoiceMirror.app dist/VoiceMirror-macOS.zip
+}
+
 if [[ ${SIGN_MAC_RELEASE:-false} != true ]]; then
     pyinstaller VoiceMirror.spec
+    package_app -
+    archive_app
     exit 0
 fi
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || { echo "Signing requires an ephemeral GitHub-hosted runner"; exit 1; }
@@ -37,10 +50,17 @@ identity=$(security find-identity -v -p codesigning "$keychain" | awk '/Develope
 # PyInstaller signs embedded libraries before assembling the single-file launcher.
 VOICEMIRROR_SIGN_ID="$identity" pyinstaller VoiceMirror.spec
 codesign --verify --strict --verbose dist/VoiceMirror
-ditto -c -k --keepParent dist/VoiceMirror "$work/VoiceMirror.zip"
+package_app "$identity" --options runtime --timestamp
+mkdir "$work/submission"
+cp dist/VoiceMirror "$work/submission/"
+ditto dist/VoiceMirror.app "$work/submission/VoiceMirror.app"
+ditto -c -k "$work/submission" "$work/VoiceMirror.zip"
 xcrun notarytool submit "$work/VoiceMirror.zip" --key "$work/key.p8" --key-id "$MAC_KEY_ID" \
     --issuer "$MAC_ISSUER_ID" --wait --timeout 20m --output-format json > "$work/result.json"
 status=$(plutil -extract status raw "$work/result.json")
 echo "Apple notarization status: $status"
 [[ "$status" == Accepted ]]
+xcrun stapler staple dist/VoiceMirror.app
+spctl --assess --type execute --verbose=2 dist/VoiceMirror.app
 spctl --assess --type execute --verbose=2 dist/VoiceMirror
+archive_app
