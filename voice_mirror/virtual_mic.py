@@ -12,13 +12,12 @@ macOS:            BlackHole 2ch (free, via Homebrew) — output device
                   For Zoom etc. you may need a Multi-Output Device in
                   Audio MIDI Setup if you also want to hear yourself.
 
-The app only needs the *output* device name. sounddevice finds it by
-substring match, so the exact driver version does not matter.
+Linux uses the audio server directly, since ALSA may hide virtual sinks.
 """
 import platform
+import subprocess
+import shutil
 
-import sounddevice as sd
-import soundfile as sf
 from pathlib import Path
 
 from .config import MONITOR_LOCAL
@@ -42,7 +41,24 @@ def current_os() -> str:
     return platform.system()  # Linux / Windows / Darwin
 
 
+def route_ready() -> bool:
+    if current_os() != "Linux":
+        return find_sink_device() is not None
+    if not shutil.which("paplay"):
+        return False
+    for kind, name in (("sinks", "CloveVoiceSink"), ("sources", "CloveVoiceMic")):
+        try:
+            result = subprocess.run(["pactl", "list", "short", kind], check=True,
+                                    capture_output=True, text=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if not any(row.split()[1:2] == [name] for row in result.stdout.splitlines()):
+            return False
+    return True
+
+
 def find_sink_device() -> int | None:
+    import sounddevice as sd
     system = current_os()
     names = VIRTUAL_SINKS.get(system, [])
     devices = sd.query_devices()
@@ -54,6 +70,7 @@ def find_sink_device() -> int | None:
 
 
 def list_output_devices() -> list[str]:
+    import sounddevice as sd
     return [
         f"{i}: {d['name']}"
         for i, d in enumerate(sd.query_devices())
@@ -62,6 +79,16 @@ def list_output_devices() -> list[str]:
 
 
 def play_to_virtual_mic(wav_path: Path, monitor: bool = MONITOR_LOCAL):
+    if current_os() == "Linux":
+        result = subprocess.run(["paplay", "--device=CloveVoiceSink", str(wav_path)],
+                                capture_output=True, text=True, timeout=120)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip() or "Check the virtual mic setup.")
+        if monitor:
+            subprocess.run(["paplay", str(wav_path)], check=True, timeout=120)
+        return
+    import sounddevice as sd
+    import soundfile as sf
     data, sr = sf.read(str(wav_path), dtype="float32")
     if data.ndim > 1:
         data = data.mean(axis=1)

@@ -30,12 +30,39 @@ computer (macOS: `~/Library/Application Support/VoiceMirror`,
 Windows: `%APPDATA%/VoiceMirror`, Linux: `~/.local/share/VoiceMirror`),
 so it is installed once, not on every launch.
 
+### Ubuntu desktop setup
+
+Use a desktop session with PulseAudio or PipeWire's PulseAudio service.
+For Ubuntu 24.04 with system Python 3.12, install the native dependencies first.
+
+```bash
+sudo apt update
+sudo apt install python3-venv python3-tk libportaudio2 libsndfile1 pulseaudio-utils sox ffmpeg
+```
+
+From the project directory, run `python3 install.py --check`, then
+`python3 install.py` as your normal user. A missing runtime is expected
+before first install. For other Ubuntu versions, use Python 3.10–3.12
+with the corresponding Tk and venv packages. For a downloaded Linux
+binary, run `chmod +x VoiceMirror-Linux` before `./VoiceMirror-Linux`.
+
+1. Download a character and select your physical input microphone.
+2. Click **Set up virtual mic** once per login. Select **CloveVoiceMic**
+   as the microphone in your call. Leave your speakers as the default output.
+3. **Test voice** sends a sample to the call. Watch its input meter.
+   **Start listening** loads the models and opens the selected microphone.
+
+If setup fails, run `pactl info` in the same desktop session. If it cannot
+connect, check your audio service before retrying. Use **Refresh devices**
+after reconnecting a microphone. If the app fails before the window opens,
+run it from a terminal to capture the error.
+
 ### From source (same smart install)
 
 ```bash
 git clone https://github.com/hussain-majid/VoiceMirror.git
 cd VoiceMirror
-python install.py
+python3 install.py  # On Windows use python install.py
 ```
 
 ## Pick a character

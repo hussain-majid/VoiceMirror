@@ -20,7 +20,8 @@ from .config import (
 
 
 class MicListener:
-    def __init__(self, on_sentence, sample_rate=SAMPLE_RATE):
+    def __init__(self, on_sentence, sample_rate=SAMPLE_RATE, device=None):
+        self.device = device
         self.on_sentence = on_sentence
         self.sample_rate = sample_rate
         self._running = False
@@ -33,18 +34,25 @@ class MicListener:
         self._q.put(indata[:, 0].copy())
 
     def start(self):
-        self._running = True
-        self._thread = threading.Thread(target=self._loop, daemon=True)
-        self._thread.start()
-        # sounddevice stream lives in this thread via the callback queue
+        if self._running:
+            return
         self._stream = sd.InputStream(
+            device=self.device,
             samplerate=self.sample_rate,
             channels=1,
             dtype="float32",
             callback=self._callback,
             blocksize=1024,
         )
-        self._stream.start()
+        try:
+            self._stream.start()
+            self._running = True
+            self._thread = threading.Thread(target=self._loop, daemon=True)
+            self._thread.start()
+        except Exception:
+            self._running = False
+            self._stream.close()
+            raise
 
     def stop(self):
         self._running = False

@@ -167,7 +167,7 @@ def find_python():
             continue
         try:
             out = subprocess.run(
-                [path, "--version"], capture_output=True, text=True, timeout=10
+                [path, "--version"], capture_output=True, text=True, timeout=10, env=child_env()
             ).stdout.strip()
             ver = out.replace("Python ", "")
             major, minor = (int(x) for x in ver.split(".")[:2])
@@ -186,19 +186,24 @@ def venv_python() -> Path:
     return VENV_DIR / "bin" / "python"
 
 
+def in_runtime() -> bool:
+    # Linux venv/bin/python often links to the system interpreter.
+    return Path(sys.prefix).resolve() == VENV_DIR.resolve()
+
+
 def runtime_ready(gpu: bool) -> bool:
     """True if .venv exists, has the deps, and matches this machine's GPU/CPU."""
     if not venv_python().exists() or not MARKER.exists():
         return False
     try:
         info = json.loads(MARKER.read_text())
-        if info.get("gpu") != gpu:
+        if info.get("requested_gpu", info.get("gpu")) != gpu:
             log("GPU/CPU changed since last install — will reinstall torch.")
             return False
         r = subprocess.run(
             [str(venv_python()), "-c",
              "import torch, faster_whisper, librosa; print('ok')"],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=60, env=child_env(),
         )
         return r.returncode == 0
     except Exception:
@@ -207,40 +212,48 @@ def runtime_ready(gpu: bool) -> bool:
 
 def install_runtime(gpu: bool, python_cmd: str) -> bool:
     """Create .venv and install torch (GPU or CPU) + the rest."""
+    def run(args, **kwargs):
+        return subprocess.run(args, env=child_env(), **kwargs)
+
+    requested_gpu = gpu
     mode = "GPU (CUDA cu128)" if gpu else "CPU-only"
     log(f"Installing runtime — {mode} — this is a one-time download.")
     log(f"Runtime folder: {VENV_DIR}")
+    if in_runtime():
+        log("Runtime needs repair. Run install.py from outside .venv.")
+        return False
     if VENV_DIR.exists():
         shutil.rmtree(VENV_DIR)
     VENV_DIR.parent.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run([python_cmd, "-m", "venv", str(VENV_DIR)])
+    r = run([python_cmd, "-m", "venv", str(VENV_DIR)])
     if r.returncode != 0:
-        log("ERROR: could not create .venv. Install Python 3.12 first.")
+        log("ERROR: could not create .venv. On Ubuntu install the matching python3-venv package.")
         return False
     vp = str(venv_python())
-    subprocess.run([vp, "-m", "pip", "install", "-U", "pip"], check=False)
+    run([vp, "-m", "pip", "install", "-U", "pip"], check=False)
     index = TORCH_GPU_INDEX if gpu else TORCH_CPU_INDEX
     log(f"Downloading torch ({mode})…")
-    r = subprocess.run([vp, "-m", "pip", "install", "torch",
+    r = run([vp, "-m", "pip", "install", "torch",
                         "--index-url", index])
     if r.returncode != 0:
         if gpu:
             log("CUDA torch failed — falling back to CPU torch.")
             gpu = False
-            r = subprocess.run([vp, "-m", "pip", "install", "torch",
+            mode = "CPU-only"
+            r = run([vp, "-m", "pip", "install", "torch",
                                 "--index-url", TORCH_CPU_INDEX])
         if r.returncode != 0:
             log("ERROR: torch install failed.")
             return False
     log("Downloading the other libraries…")
-    r = subprocess.run([vp, "-m", "pip", "install", "-r",
+    r = run([vp, "-m", "pip", "install", "-r",
                         str(BUNDLE_DIR / "requirements.txt")])
     if r.returncode != 0:
         log("ERROR: requirements install failed.")
         return False
     MARKER.parent.mkdir(parents=True, exist_ok=True)
     MARKER.write_text(json.dumps({
-        "gpu": gpu, "os": current_os(),
+        "requested_gpu": requested_gpu, "gpu": gpu, "os": current_os(),
         "python": python_cmd,
     }, indent=2))
     log(f"Runtime ready — {mode}.")
@@ -266,14 +279,14 @@ def ensure_runtime() -> Path | None:
 
 def launch_app() -> int:
     """Ensure runtime, then run the GUI in the venv python. Returns exit code."""
-    if sys.prefix == str(VENV_DIR) and runtime_ready(has_nvidia_gpu()):
+    if in_runtime() and runtime_ready(has_nvidia_gpu()):
         from voice_mirror.app import main
         main()
         return 0
     vp = ensure_runtime()
     if vp is None:
         return 1
-    if Path(sys.executable).resolve() == vp.resolve():
+    if in_runtime():
         from voice_mirror.app import main
         main()
         return 0
@@ -404,7 +417,7 @@ def sync_requirements(code_dir: Path, vp: Path, say=log):
     if info.get("req_hash") == req_hash:
         return
     say("Updating libraries for new version…")
-    r = subprocess.run([str(vp), "-m", "pip", "install", "-r", str(req_file)])
+    r = subprocess.run([str(vp), "-m", "pip", "install", "-r", str(req_file)], env=child_env())
     if r.returncode == 0:
         info["req_hash"] = req_hash
         MARKER.write_text(json.dumps(info, indent=2))
