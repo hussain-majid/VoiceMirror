@@ -61,7 +61,7 @@ For Ubuntu 24.04 with system Python 3.12, install the native dependencies first.
 
 ```bash
 sudo apt update
-sudo apt install python3-venv python3-tk libxcb-cursor0 libxkbcommon-x11-0 libportaudio2 libsndfile1 pulseaudio-utils sox ffmpeg
+sudo apt install python3-venv python3-tk libegl1 libgl1 libxcb-cursor0 libxkbcommon-x11-0 libportaudio2 libsndfile1 pulseaudio-utils sox ffmpeg
 ```
 
 From the project directory, run `python3 install.py --check`, then

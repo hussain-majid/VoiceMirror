@@ -89,7 +89,9 @@ class CloveVoice:
         vram_gb = cuda_vram_gb()
         if torch.cuda.is_available() and vram_gb >= 3.0:
             self.device = "cuda:0"
-            tts_dtype = torch.float16
+            # Qwen can overflow float16 during sampling on small CUDA cards.
+            # BF16 keeps the same memory footprint with a wider exponent range.
+            tts_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         elif torch.backends.mps.is_available():
             self.device = "mps"
             tts_dtype = torch.float16
