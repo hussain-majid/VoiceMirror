@@ -1,232 +1,232 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T20:35:02Z",
+  "generatedAt": "2026-12-18T20:45:45Z",
   "title": "Design System: VoiceMirror Studio",
   "extensions": {
     "colorMeta": {
       "background": {
         "role": "neutral",
         "displayName": "Graphite",
-        "canonical": "#131416",
+        "canonical": "#161819",
         "tonalRamp": [
-          "oklch(15% 0.0011 264.47)",
-          "oklch(26% 0.0022 264.47)",
-          "oklch(38% 0.0035 264.47)",
-          "oklch(49% 0.0043 264.47)",
-          "oklch(61% 0.0043 264.47)",
-          "oklch(72% 0.0039 264.47)",
-          "oklch(84% 0.0026 264.47)",
-          "oklch(95% 0.0008 264.47)"
+          "oklch(15% 0.0009 228.99)",
+          "oklch(26% 0.0018 228.99)",
+          "oklch(38% 0.0029 228.99)",
+          "oklch(49% 0.0037 228.99)",
+          "oklch(61% 0.0037 228.99)",
+          "oklch(72% 0.0033 228.99)",
+          "oklch(84% 0.0022 228.99)",
+          "oklch(95% 0.0007 228.99)"
         ]
       },
       "surface": {
         "role": "neutral",
         "displayName": "Panel",
-        "canonical": "#1D1E21",
+        "canonical": "#202325",
         "tonalRamp": [
-          "oklch(15% 0.0015 271.16)",
-          "oklch(26% 0.0030 271.16)",
-          "oklch(38% 0.0047 271.16)",
-          "oklch(49% 0.0059 271.16)",
-          "oklch(61% 0.0059 271.16)",
-          "oklch(72% 0.0053 271.16)",
-          "oklch(84% 0.0036 271.16)",
-          "oklch(95% 0.0011 271.16)"
+          "oklch(15% 0.0015 236.77)",
+          "oklch(26% 0.0029 236.77)",
+          "oklch(38% 0.0046 236.77)",
+          "oklch(49% 0.0058 236.77)",
+          "oklch(61% 0.0058 236.77)",
+          "oklch(72% 0.0052 236.77)",
+          "oklch(84% 0.0035 236.77)",
+          "oklch(95% 0.0010 236.77)"
         ]
       },
       "field": {
         "role": "neutral",
         "displayName": "Field",
-        "canonical": "#28292D",
+        "canonical": "#2B2F32",
         "tonalRamp": [
-          "oklch(15% 0.0019 274.70)",
-          "oklch(26% 0.0037 274.70)",
-          "oklch(38% 0.0060 274.70)",
-          "oklch(49% 0.0074 274.70)",
-          "oklch(61% 0.0074 274.70)",
-          "oklch(72% 0.0067 274.70)",
-          "oklch(84% 0.0045 274.70)",
-          "oklch(95% 0.0013 274.70)"
+          "oklch(15% 0.0020 240.10)",
+          "oklch(26% 0.0039 240.10)",
+          "oklch(38% 0.0063 240.10)",
+          "oklch(49% 0.0078 240.10)",
+          "oklch(61% 0.0078 240.10)",
+          "oklch(72% 0.0070 240.10)",
+          "oklch(84% 0.0047 240.10)",
+          "oklch(95% 0.0014 240.10)"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Seam",
-        "canonical": "#3A3B40",
+        "canonical": "#41464A",
         "tonalRamp": [
-          "oklch(15% 0.0022 276.91)",
-          "oklch(26% 0.0044 276.91)",
-          "oklch(38% 0.0070 276.91)",
-          "oklch(49% 0.0087 276.91)",
-          "oklch(61% 0.0087 276.91)",
-          "oklch(72% 0.0078 276.91)",
-          "oklch(84% 0.0052 276.91)",
-          "oklch(95% 0.0016 276.91)"
+          "oklch(15% 0.0024 241.89)",
+          "oklch(26% 0.0047 241.89)",
+          "oklch(38% 0.0076 241.89)",
+          "oklch(49% 0.0095 241.89)",
+          "oklch(61% 0.0095 241.89)",
+          "oklch(72% 0.0085 241.89)",
+          "oklch(84% 0.0057 241.89)",
+          "oklch(95% 0.0017 241.89)"
         ]
       },
       "text": {
         "role": "neutral",
         "displayName": "White ink",
-        "canonical": "#F4F4F5",
+        "canonical": "#F2F1EC",
         "tonalRamp": [
-          "oklch(15% 0.0003 286.37)",
-          "oklch(26% 0.0007 286.37)",
-          "oklch(38% 0.0011 286.37)",
-          "oklch(49% 0.0013 286.37)",
-          "oklch(61% 0.0013 286.37)",
-          "oklch(72% 0.0012 286.37)",
-          "oklch(84% 0.0008 286.37)",
-          "oklch(95% 0.0002 286.37)"
+          "oklch(15% 0.0017 97.35)",
+          "oklch(26% 0.0034 97.35)",
+          "oklch(38% 0.0054 97.35)",
+          "oklch(49% 0.0067 97.35)",
+          "oklch(61% 0.0067 97.35)",
+          "oklch(72% 0.0061 97.35)",
+          "oklch(84% 0.0040 97.35)",
+          "oklch(95% 0.0012 97.35)"
         ]
       },
       "secondary": {
         "role": "neutral",
         "displayName": "Secondary text",
-        "canonical": "#C7C8CE",
+        "canonical": "#CDD0D0",
         "tonalRamp": [
-          "oklch(15% 0.0021 278.61)",
-          "oklch(26% 0.0042 278.61)",
-          "oklch(38% 0.0067 278.61)",
-          "oklch(49% 0.0084 278.61)",
-          "oklch(61% 0.0084 278.61)",
-          "oklch(72% 0.0075 278.61)",
-          "oklch(84% 0.0050 278.61)",
-          "oklch(95% 0.0015 278.61)"
+          "oklch(15% 0.0008 197.10)",
+          "oklch(26% 0.0016 197.10)",
+          "oklch(38% 0.0026 197.10)",
+          "oklch(49% 0.0033 197.10)",
+          "oklch(61% 0.0033 197.10)",
+          "oklch(72% 0.0030 197.10)",
+          "oklch(84% 0.0020 197.10)",
+          "oklch(95% 0.0006 197.10)"
         ]
       },
       "primary": {
         "role": "primary",
-        "displayName": "Lavender",
-        "canonical": "#C3ADFF",
+        "displayName": "Slate blue",
+        "canonical": "#B6BDCE",
         "tonalRamp": [
-          "oklch(15% 0.0291 295.98)",
-          "oklch(26% 0.0581 295.98)",
-          "oklch(38% 0.0930 295.98)",
-          "oklch(49% 0.1162 295.98)",
-          "oklch(61% 0.1162 295.98)",
-          "oklch(72% 0.1046 295.98)",
-          "oklch(84% 0.0697 295.98)",
-          "oklch(95% 0.0209 295.98)"
+          "oklch(15% 0.0063 267.88)",
+          "oklch(26% 0.0126 267.88)",
+          "oklch(38% 0.0202 267.88)",
+          "oklch(49% 0.0252 267.88)",
+          "oklch(61% 0.0252 267.88)",
+          "oklch(72% 0.0227 267.88)",
+          "oklch(84% 0.0151 267.88)",
+          "oklch(95% 0.0045 267.88)"
         ]
       },
       "selected": {
         "role": "neutral",
         "displayName": "Selected control",
-        "canonical": "#302F38",
+        "canonical": "#353B44",
         "tonalRamp": [
-          "oklch(15% 0.0040 290.53)",
-          "oklch(26% 0.0080 290.53)",
-          "oklch(38% 0.0128 290.53)",
-          "oklch(49% 0.0160 290.53)",
-          "oklch(61% 0.0160 290.53)",
-          "oklch(72% 0.0144 290.53)",
-          "oklch(84% 0.0096 290.53)",
-          "oklch(95% 0.0029 290.53)"
+          "oklch(15% 0.0044 258.37)",
+          "oklch(26% 0.0088 258.37)",
+          "oklch(38% 0.0142 258.37)",
+          "oklch(49% 0.0177 258.37)",
+          "oklch(61% 0.0177 258.37)",
+          "oklch(72% 0.0159 258.37)",
+          "oklch(84% 0.0106 258.37)",
+          "oklch(95% 0.0032 258.37)"
         ]
       },
       "live": {
         "role": "secondary",
-        "displayName": "Mint",
-        "canonical": "#80DCBA",
+        "displayName": "Sage",
+        "canonical": "#A0BBAF",
         "tonalRamp": [
-          "oklch(15% 0.0254 168.06)",
-          "oklch(26% 0.0507 168.06)",
-          "oklch(38% 0.0812 168.06)",
-          "oklch(49% 0.1015 168.06)",
-          "oklch(61% 0.1015 168.06)",
-          "oklch(72% 0.0913 168.06)",
-          "oklch(84% 0.0609 168.06)",
-          "oklch(95% 0.0183 168.06)"
+          "oklch(15% 0.0085 166.83)",
+          "oklch(26% 0.0170 166.83)",
+          "oklch(38% 0.0272 166.83)",
+          "oklch(49% 0.0340 166.83)",
+          "oklch(61% 0.0340 166.83)",
+          "oklch(72% 0.0306 166.83)",
+          "oklch(84% 0.0204 166.83)",
+          "oklch(95% 0.0061 166.83)"
         ]
       },
       "warning": {
         "role": "secondary",
         "displayName": "Amber",
-        "canonical": "#EFCB89",
+        "canonical": "#D2BC98",
         "tonalRamp": [
-          "oklch(15% 0.0233 82.06)",
-          "oklch(26% 0.0465 82.06)",
-          "oklch(38% 0.0744 82.06)",
-          "oklch(49% 0.0931 82.06)",
-          "oklch(61% 0.0931 82.06)",
-          "oklch(72% 0.0837 82.06)",
-          "oklch(84% 0.0558 82.06)",
-          "oklch(95% 0.0167 82.06)"
+          "oklch(15% 0.0136 79.98)",
+          "oklch(26% 0.0273 79.98)",
+          "oklch(38% 0.0436 79.98)",
+          "oklch(49% 0.0545 79.98)",
+          "oklch(61% 0.0545 79.98)",
+          "oklch(72% 0.0491 79.98)",
+          "oklch(84% 0.0327 79.98)",
+          "oklch(95% 0.0098 79.98)"
         ]
       },
       "error": {
         "role": "secondary",
-        "displayName": "Coral",
-        "canonical": "#FF9B99",
+        "displayName": "Clay red",
+        "canonical": "#D7A59C",
         "tonalRamp": [
-          "oklch(15% 0.0300 21.35)",
-          "oklch(26% 0.0601 21.35)",
-          "oklch(38% 0.0961 21.35)",
-          "oklch(49% 0.1202 21.35)",
-          "oklch(61% 0.1202 21.35)",
-          "oklch(72% 0.1082 21.35)",
-          "oklch(84% 0.0721 21.35)",
-          "oklch(95% 0.0216 21.35)"
+          "oklch(15% 0.0152 30.18)",
+          "oklch(26% 0.0305 30.18)",
+          "oklch(38% 0.0488 30.18)",
+          "oklch(49% 0.0609 30.18)",
+          "oklch(61% 0.0609 30.18)",
+          "oklch(72% 0.0548 30.18)",
+          "oklch(84% 0.0366 30.18)",
+          "oklch(95% 0.0110 30.18)"
         ]
       },
       "disabled": {
         "role": "neutral",
         "displayName": "Disabled text",
-        "canonical": "#999BA4",
+        "canonical": "#979EA1",
         "tonalRamp": [
-          "oklch(15% 0.0033 276.01)",
-          "oklch(26% 0.0066 276.01)",
-          "oklch(38% 0.0106 276.01)",
-          "oklch(49% 0.0133 276.01)",
-          "oklch(61% 0.0133 276.01)",
-          "oklch(72% 0.0120 276.01)",
-          "oklch(84% 0.0080 276.01)",
-          "oklch(95% 0.0024 276.01)"
+          "oklch(15% 0.0023 225.13)",
+          "oklch(26% 0.0046 225.13)",
+          "oklch(38% 0.0073 225.13)",
+          "oklch(49% 0.0092 225.13)",
+          "oklch(61% 0.0092 225.13)",
+          "oklch(72% 0.0083 225.13)",
+          "oklch(84% 0.0055 225.13)",
+          "oklch(95% 0.0017 225.13)"
         ]
       },
       "disabled-track": {
         "role": "neutral",
         "displayName": "Disabled slider",
-        "canonical": "#4E5057",
+        "canonical": "#565D60",
         "tonalRamp": [
-          "oklch(15% 0.0029 273.15)",
-          "oklch(26% 0.0059 273.15)",
-          "oklch(38% 0.0094 273.15)",
-          "oklch(49% 0.0118 273.15)",
-          "oklch(61% 0.0118 273.15)",
-          "oklch(72% 0.0106 273.15)",
-          "oklch(84% 0.0071 273.15)",
-          "oklch(95% 0.0021 273.15)"
+          "oklch(15% 0.0025 225.24)",
+          "oklch(26% 0.0050 225.24)",
+          "oklch(38% 0.0080 225.24)",
+          "oklch(49% 0.0101 225.24)",
+          "oklch(61% 0.0101 225.24)",
+          "oklch(72% 0.0091 225.24)",
+          "oklch(84% 0.0060 225.24)",
+          "oklch(95% 0.0018 225.24)"
         ]
       },
       "muted": {
         "role": "neutral",
         "displayName": "Muted text",
-        "canonical": "#A6A8B0",
+        "canonical": "#ADB3B5",
         "tonalRamp": [
-          "oklch(15% 0.0029 274.84)",
-          "oklch(26% 0.0058 274.84)",
-          "oklch(38% 0.0093 274.84)",
-          "oklch(49% 0.0117 274.84)",
-          "oklch(61% 0.0117 274.84)",
-          "oklch(72% 0.0105 274.84)",
-          "oklch(84% 0.0070 274.84)",
-          "oklch(95% 0.0021 274.84)"
+          "oklch(15% 0.0018 219.58)",
+          "oklch(26% 0.0037 219.58)",
+          "oklch(38% 0.0059 219.58)",
+          "oklch(49% 0.0073 219.58)",
+          "oklch(61% 0.0073 219.58)",
+          "oklch(72% 0.0066 219.58)",
+          "oklch(84% 0.0044 219.58)",
+          "oklch(95% 0.0013 219.58)"
         ]
       },
       "artwork": {
         "role": "neutral",
         "displayName": "Portrait background",
-        "canonical": "#292A2E",
+        "canonical": "#303538",
         "tonalRamp": [
-          "oklch(15% 0.0019 274.70)",
-          "oklch(26% 0.0037 274.70)",
-          "oklch(38% 0.0059 274.70)",
-          "oklch(49% 0.0074 274.70)",
-          "oklch(61% 0.0074 274.70)",
-          "oklch(72% 0.0067 274.70)",
-          "oklch(84% 0.0044 274.70)",
-          "oklch(95% 0.0013 274.70)"
+          "oklch(15% 0.0022 233.94)",
+          "oklch(26% 0.0044 233.94)",
+          "oklch(38% 0.0070 233.94)",
+          "oklch(49% 0.0087 233.94)",
+          "oklch(61% 0.0087 233.94)",
+          "oklch(72% 0.0078 233.94)",
+          "oklch(84% 0.0052 233.94)",
+          "oklch(95% 0.0016 233.94)"
         ]
       }
     },
@@ -325,7 +325,7 @@
       "refersTo": "button-primary",
       "description": "Install a voice that is missing locally.",
       "html": "<button type=\"button\" class=\"ds-primary\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" /> </svg>Download voice</button>",
-      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#C3ADFF;color:#131416;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-primary:hover{background:#C2AFFF} .ds-primary:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-primary:active{background:#9181C8;transition:none} .ds-primary:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-primary{transition:none}}"
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#B6BDCE;color:#161819;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-primary:hover{background:#BEC4D2} .ds-primary:focus-visible{outline:2px solid #F2F1EC;outline-offset:-2px} .ds-primary:active{background:#9095A3;transition:none} .ds-primary:disabled{color:#979EA1;background:#2B2F32;cursor:default} @media (prefers-reduced-motion: reduce){.ds-primary{transition:none}}"
     },
     {
       "name": "Normal button",
@@ -333,7 +333,7 @@
       "refersTo": "button-normal",
       "description": "Send the test phrase.",
       "html": "<button type=\"button\" class=\"ds-normal\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" /> </svg>Test voice</button>",
-      "css": ".ds-normal{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#28292D;color:#F4F4F5;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-normal:hover{background:#3F404E} .ds-normal:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-normal:active{background:#1F202E;transition:none} .ds-normal:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-normal{transition:none}}"
+      "css": ".ds-normal{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#2B2F32;color:#F2F1EC;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-normal:hover{background:#45484A} .ds-normal:focus-visible{outline:2px solid #F2F1EC;outline-offset:-2px} .ds-normal:active{background:#26292C;transition:none} .ds-normal:disabled{color:#979EA1;background:#2B2F32;cursor:default} @media (prefers-reduced-motion: reduce){.ds-normal{transition:none}}"
     },
     {
       "name": "Quiet button",
@@ -341,7 +341,7 @@
       "refersTo": "button-quiet",
       "description": "Navigate to another page.",
       "html": "<button type=\"button\" class=\"ds-quiet\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" /> </svg>Library</button>",
-      "css": ".ds-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:transparent;color:#A6A8B0;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-quiet:hover{background:#28292D} .ds-quiet:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-quiet:active{background:#1314163d;transition:none} .ds-quiet:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-quiet{transition:none}}"
+      "css": ".ds-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:transparent;color:#ADB3B5;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-quiet:hover{background:#2B2F32} .ds-quiet:focus-visible{outline:2px solid #F2F1EC;outline-offset:-2px} .ds-quiet:active{background:#1618193d;transition:none} .ds-quiet:disabled{color:#979EA1;background:#2B2F32;cursor:default} @media (prefers-reduced-motion: reduce){.ds-quiet{transition:none}}"
     },
     {
       "name": "Selected button",
@@ -349,7 +349,7 @@
       "refersTo": "button-selected",
       "description": "Identify the current page.",
       "html": "<button type=\"button\" class=\"ds-selected\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M9 21V9\" /> </svg>Studio</button>",
-      "css": ".ds-selected{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#302F38;color:#C3ADFF;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-selected:hover{background:#4A435B} .ds-selected:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-selected:active{background:#282239;transition:none} .ds-selected:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-selected{transition:none}}"
+      "css": ".ds-selected{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:8px;background:#353B44;color:#B6BDCE;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-selected:hover{background:#4E535A} .ds-selected:focus-visible{outline:2px solid #F2F1EC;outline-offset:-2px} .ds-selected:active{background:#2E333A;transition:none} .ds-selected:disabled{color:#979EA1;background:#2B2F32;cursor:default} @media (prefers-reduced-motion: reduce){.ds-selected{transition:none}}"
     },
     {
       "name": "Stop button",
@@ -357,7 +357,7 @@
       "refersTo": "button-stop",
       "description": "Stop capture and discard pending speech.",
       "html": "<button type=\"button\" class=\"ds-stop\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> </svg>Stop listening</button>",
-      "css": ".ds-stop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;width:176px;border:0;border-radius:8px;background:#FF9B99;color:#131416;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-stop:hover{background:#FEA0AB} .ds-stop:focus-visible{outline:2px solid #F4F4F5;outline-offset:-2px} .ds-stop:active{background:#C6747F;transition:none} .ds-stop:disabled{color:#999BA4;background:#28292D;cursor:default} @media (prefers-reduced-motion: reduce){.ds-stop{transition:none}}"
+      "css": ".ds-stop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;width:176px;border:0;border-radius:8px;background:#D7A59C;color:#161819;padding:0 14px;font:500 14px \"DM Sans\",sans-serif;cursor:pointer;transition:background 180ms cubic-bezier(.333333,1,.666667,1)} .ds-stop:hover{background:#DBACA6} .ds-stop:focus-visible{outline:2px solid #F2F1EC;outline-offset:-2px} .ds-stop:active{background:#A8837D;transition:none} .ds-stop:disabled{color:#979EA1;background:#2B2F32;cursor:default} @media (prefers-reduced-motion: reduce){.ds-stop{transition:none}}"
     },
     {
       "name": "Text entry",
@@ -365,7 +365,7 @@
       "refersTo": "field",
       "description": "Enter a sentence for the call.",
       "html": "<input class=\"ds-entry\" placeholder=\"Type an English line to send to your call\" aria-label=\"English line for the virtual microphone\">",
-      "css": ".ds-entry{box-sizing:border-box;width:100%;min-height:40px;border-radius:8px;border:1px solid #3A3B40;color:#F4F4F5;background:#28292D;padding:0 12px;font:500 14px \"DM Sans\",sans-serif}.ds-entry::placeholder{color:#A6A8B0}.ds-entry:hover{cursor:text}.ds-entry:focus-visible,.ds-entry:active{outline:none;border-color:#C3ADFF}"
+      "css": ".ds-entry{box-sizing:border-box;width:100%;min-height:40px;border-radius:8px;border:1px solid #41464A;color:#F2F1EC;background:#2B2F32;padding:0 12px;font:500 14px \"DM Sans\",sans-serif}.ds-entry::placeholder{color:#ADB3B5}.ds-entry:hover{cursor:text}.ds-entry:focus-visible,.ds-entry:active{outline:none;border-color:#B6BDCE}"
     },
     {
       "name": "Selected portrait",
@@ -373,7 +373,7 @@
       "refersTo": "tile",
       "description": "A selected, installed voice using the initials fallback.",
       "html": "<button class=\"ds-tile\" aria-pressed=\"true\"><span class=\"ds-initials\">CL</span><span class=\"ds-check\"><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M20 6 9 17l-5-5\" /> </svg></span><span class=\"ds-caption\">Clove<span class=\"ds-state\">● Ready</span></span></button>",
-      "css": ".ds-tile{position:relative;overflow:hidden;width:168px;height:160px;border:2px solid #C3ADFF;border-radius:12px;background:#292A2E;color:#F4F4F5;font:600 16px \"DM Sans\",sans-serif;cursor:pointer}.ds-initials{display:grid;place-items:center;height:104px;font-size:32px}.ds-check{position:absolute;right:10px;top:114px;z-index:1;display:grid;place-items:center;background:#C3ADFF;border-radius:50%;color:#131416;width:20px;height:20px}.ds-caption{position:absolute;inset:104px 0 0;background:#28292D;text-align:left;padding:6px 12px 0}.ds-state{display:block;font:500 12px \"DM Sans\",sans-serif;color:#80DCBA}.ds-tile:after{content:\"\";position:absolute;inset:0;background:transparent;transition:background 180ms cubic-bezier(.333333,1,.666667,1)}.ds-tile:hover:after,.ds-tile:active:after{background:#ffffff12}.ds-tile:focus-visible{outline:0;border-color:#F4F4F5}@media (prefers-reduced-motion:reduce){.ds-tile:after{transition:none}}"
+      "css": ".ds-tile{position:relative;overflow:hidden;width:168px;height:160px;border:2px solid #B6BDCE;border-radius:12px;background:#303538;color:#F2F1EC;font:600 16px \"DM Sans\",sans-serif;cursor:pointer}.ds-initials{display:grid;place-items:center;height:104px;font-size:32px}.ds-check{position:absolute;right:10px;top:114px;z-index:1;display:grid;place-items:center;background:#B6BDCE;border-radius:50%;color:#161819;width:20px;height:20px}.ds-caption{position:absolute;inset:104px 0 0;background:#2B2F32;text-align:left;padding:6px 12px 0}.ds-state{display:block;font:500 12px \"DM Sans\",sans-serif;color:#A0BBAF}.ds-tile:after{content:\"\";position:absolute;inset:0;background:transparent;transition:background 180ms cubic-bezier(.333333,1,.666667,1)}.ds-tile:hover:after,.ds-tile:active:after{background:#ffffff12}.ds-tile:focus-visible{outline:0;border-color:#F2F1EC}@media (prefers-reduced-motion:reduce){.ds-tile:after{transition:none}}"
     },
     {
       "name": "Input meter",
@@ -381,7 +381,7 @@
       "refersTo": "meter",
       "description": "A single sample of a 48-segment input level.",
       "html": "<div class=\"ds-meter\" role=\"meter\" aria-label=\"Input microphone\" aria-valuemin=\"0\" aria-valuemax=\"48\" aria-valuenow=\"24\"></div>",
-      "css": ".ds-meter{width:100%;max-width:384px;height:8px;background:linear-gradient(to right,#80DCBA 50%,#3A3B40 50%);mask:repeating-linear-gradient(to right,black 0 calc(100% / 48 - 2px),transparent calc(100% / 48 - 2px) calc(100% / 48))}"
+      "css": ".ds-meter{width:100%;max-width:384px;height:8px;background:linear-gradient(to right,#A0BBAF 50%,#41464A 50%);mask:repeating-linear-gradient(to right,black 0 calc(100% / 48 - 2px),transparent calc(100% / 48 - 2px) calc(100% / 48))}"
     }
   ],
   "narrative": {

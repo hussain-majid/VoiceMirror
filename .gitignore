@@ -5,6 +5,7 @@ __pycache__/
 /assets/*
 !/assets/characters/
 !/assets/icons/
+!/assets/brand/
 !/assets/fonts/
 outputs/
 *.wav

@@ -11,6 +11,8 @@
 # the right torch for THIS machine on first run (see
 # voice_mirror/bootstrap.py). That is why the file is small (~30 MB)
 # and each OS gets its own direct download, no zip to unzip.
+import sys
+
 block_cipher = None
 
 a = Analysis(
@@ -23,6 +25,7 @@ a = Analysis(
            ("download_assets.py", "."),
            ("requirements.txt", "."),
            ("version.txt", "."),
+           ("assets/brand", "assets/brand"),
            ("assets/characters", "assets/characters"),
            ("assets/fonts", "assets/fonts"),
            ("assets/icons", "assets/icons"),
@@ -46,6 +49,7 @@ exe = EXE(
     a.datas,
     [],
     name="VoiceMirror",
+    icon="assets/brand/voicemirror.ico" if sys.platform == "win32" else None,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

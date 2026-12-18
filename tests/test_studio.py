@@ -11,12 +11,12 @@ from unittest.mock import Mock, patch
 from voice_mirror import bootstrap as b
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QFontMetrics
+from PySide6.QtGui import QColor, QFontMetrics, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from voice_mirror.app import App, theme
 from voice_mirror.studio import Studio, inventory
-from voice_mirror.visuals import DAY, GRAPHITE, apply_palette, font, keyboard_focus
+from voice_mirror.visuals import DAY, GRAPHITE, apply_palette, compose, font, keyboard_focus
 from characters import BY_ID
 
 
@@ -107,6 +107,32 @@ class StudioTests(unittest.TestCase):
             patch.object(App, "scan", lambda self: None),
         ):
             return App()
+
+    def test_logo_is_present_in_both_modes_and_compact(self):
+        app = self.show_studio()
+        self.assertFalse(app.windowIcon().pixmap(32, 32).isNull())
+        dark = app.mark.pixmap().toImage()
+        self.assertFalse(dark.isNull())
+        app.day_mode.click()
+        self.qt.processEvents()
+        light = app.mark.pixmap().toImage()
+        self.assertNotEqual(light, dark)
+        self.assertEqual(light.size(), dark.size())
+        app.toggle_panel()
+        self.qt.processEvents()
+        self.assertTrue(app.compact_mark.isVisible())
+        self.assertFalse(app.compact_mark.pixmap().isNull())
+
+    def test_portrait_grade_softens_bright_colors_and_preserves_alpha(self):
+        source = QImage(208, 208, QImage.Format.Format_ARGB32)
+        source.fill(QColor(0, 255, 255, 128))
+        source.setPixelColor(0, 28, QColor(0, 0, 0, 0))
+        crop = compose(source, 208, 1, 28)
+        sample = crop.pixelColor(20, 20)
+        self.assertLess(sample.saturation(), 200)
+        self.assertEqual(sample.alpha(), 128)
+        self.assertEqual(crop.pixelColor(0, 0).alpha(), 0)
+        self.assertEqual(source.pixelColor(20, 20).saturation(), 255)
 
     def test_day_mode_survives_restart_and_can_be_disabled(self):
         app = self.show_studio()

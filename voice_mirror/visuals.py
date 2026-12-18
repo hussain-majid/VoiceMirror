@@ -71,16 +71,16 @@ class Colors:
 
 
 GRAPHITE = Colors(
-    bg="#131416", panel="#1D1E21", field="#28292D", line="#3A3B40", portrait="#292A2E",
-    ink="#F4F4F5", secondary="#C7C8CE", muted="#A6A8B0", accent="#C3ADFF",
-    live="#80DCBA", warn="#EFCB89", error="#FF9B99", selected="#302F38",
-    disabled="#999BA4", disabled_track="#4E5057", scroll="#494B52",
+    bg="#161819", panel="#202325", field="#2B2F32", line="#41464A", portrait="#303538",
+    ink="#F2F1EC", secondary="#CDD0D0", muted="#ADB3B5", accent="#B6BDCE",
+    live="#A0BBAF", warn="#D2BC98", error="#D7A59C", selected="#353B44",
+    disabled="#979EA1", disabled_track="#565D60", scroll="#555D60",
 )
 DAY = Colors(
-    bg="#F3F4F7", panel="#FFFFFF", field="#EDEEF3", line="#CDD0DB", portrait="#E4E7EF",
-    ink="#191B25", secondary="#394052", muted="#555D70", accent="#6040B7",
-    live="#087256", warn="#8A5004", error="#B02C3B", selected="#E9E2FF",
-    disabled="#707589", disabled_track="#AAAFBD", scroll="#969CAE",
+    bg="#F3F3F0", panel="#FDFDFA", field="#EBECE9", line="#CDD1CF", portrait="#E2E5E4",
+    ink="#212628", secondary="#41494C", muted="#555F62", accent="#47566F",
+    live="#3C6154", warn="#765727", error="#8E443A", selected="#DFE4EB",
+    disabled="#727978", disabled_track="#A9B0AF", scroll="#949D9B",
 )
 colors = GRAPHITE
 CENTER = Qt.AlignmentFlag.AlignCenter
@@ -89,6 +89,9 @@ SMOOTH = Qt.TransformationMode.SmoothTransformation
 
 
 def theme(app):
+    app.setApplicationName("VoiceMirror")
+    app.setDesktopFileName("voicemirror")
+    app.setWindowIcon(QIcon(str(ART / "brand/voicemirror.png")))
     app.setStyle("Fusion")
     font_id = QFontDatabase.addApplicationFont(str(ART / "fonts/DM-Sans.ttf"))
     families = QFontDatabase.applicationFontFamilies(font_id)
@@ -189,7 +192,8 @@ def label(text, size=14, role="ink", weight=500):
 
 @lru_cache(maxsize=128)
 def icon(name, color, size=18):
-    source = (ART / "icons" / f"{name}.svg").read_bytes()
+    path = ART / "brand/mark.svg" if name == "mark" else ART / "icons" / f"{name}.svg"
+    source = path.read_bytes()
     source = source.replace(b"currentColor", color.encode()).replace(
         b'stroke-width="2"', b'stroke-width="1.75"'
     )
@@ -376,7 +380,15 @@ def compose(image, width, scale, top):
     surface.setDevicePixelRatio(scale)
     surface.fill(Qt.GlobalColor.transparent)
     with QPainter(surface) as p:
-        p.drawImage(QPointF(0, -42 if stage else -top), image)
+        origin = QPointF(0, -42 if stage else -top)
+        p.drawImage(origin, image)
+        # A restrained grade for vivid artwork. SourceAtop preserves the
+        # cutout alpha, including translucent edges. The source stays untouched.
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
+        p.setOpacity(0.40)
+        p.drawImage(origin, image.convertToFormat(QImage.Format.Format_Grayscale8))
+        p.setOpacity(1)
+        p.fillRect(QRectF(0, 0, width, height), QColor(91, 94, 94, 16))
         if stage:
             # Cache alpha, so switching the panel color never requires a decode.
             p.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)

@@ -2,21 +2,21 @@
 name: VoiceMirror Studio
 description: A desktop voice roster with two color modes and a persistent signal path.
 colors:
-  background: "#131416"
-  surface: "#1D1E21"
-  field: "#28292D"
-  line: "#3A3B40"
-  text: "#F4F4F5"
-  secondary: "#C7C8CE"
-  muted: "#A6A8B0"
-  artwork: "#292A2E"
-  primary: "#C3ADFF"
-  selected: "#302F38"
-  live: "#80DCBA"
-  warning: "#EFCB89"
-  error: "#FF9B99"
-  disabled: "#999BA4"
-  disabled-track: "#4E5057"
+  background: "#161819"
+  surface: "#202325"
+  field: "#2B2F32"
+  line: "#41464A"
+  text: "#F2F1EC"
+  secondary: "#CDD0D0"
+  muted: "#ADB3B5"
+  artwork: "#303538"
+  primary: "#B6BDCE"
+  selected: "#353B44"
+  live: "#A0BBAF"
+  warning: "#D2BC98"
+  error: "#D7A59C"
+  disabled: "#979EA1"
+  disabled-track: "#565D60"
 typography:
   stage: {fontFamily: "DM Sans", fontSize: "44px", fontWeight: 600}
   stage-short: {fontFamily: "DM Sans", fontSize: "36px", fontWeight: 600}
@@ -60,12 +60,17 @@ The studio keeps the device names, input level and destination together. Text ex
 - A fixed audio strip with a right-aligned transport
 
 ## Colors
-In the default graphite mode, lavender marks selection, primary actions and output levels. Mint marks readiness, listening and input levels. Amber signals setup, work in progress or mute. Coral marks errors and Stop. Use graphite text on filled lavender and coral buttons. Keep character hues inside the artwork.
+In the default graphite mode, slate blue marks selection, primary actions and output levels. Sage marks readiness, listening and input levels. Amber signals setup, work in progress or mute. Clay red marks errors and Stop. Use graphite text on filled slate blue and clay red buttons. Keep character hues inside the artwork.
 
 ### Day mode
 Settings → Day mode changes the palette immediately and saves the preference locally. Preserve layout, focus, voice, audio routing and tuning. Reuse the transparent cached artwork across both modes.
 
-Use a cool gray canvas `#F3F4F7`, white panels, `#EDEEF3` fields, `#CDD0DB` seams and `#E4E7EF` portrait backdrops. Text uses `#191B25`, `#394052` and `#555D70`. Use deep violet `#6040B7` for the main action, selection and output, with `#E9E2FF` on selected tabs. Green `#087256` marks live signals, amber `#8A5004` indicates pending work and red `#B02C3B` marks errors and Stop. Use light text on violet and red fills.
+Use a warm gray canvas `#F3F3F0`, off-white panels, `#EBECE9` fields, `#CDD1CF` seams and `#E2E5E4` portrait backdrops. Text uses `#212628`, `#41494C` and `#555F62`. Use dark slate blue `#47566F` for the main action, selection and output, with `#DFE4EB` on selected tabs. Green `#3C6154` marks live signals, amber `#765727` indicates pending work and red `#8E443A` marks errors and Stop. Use light text on slate blue and red fills.
+
+### Brand
+Two mirrored halves of a V frame the microphone capsule. Pair the 28 px mark with the DM Sans name in the header. Compact mode uses just the 24 px symbol. Use one ink color on each surface. Keep the mark stationary and free of glow, shadow or gradient. The startup image, app icon and shell icons derive from `assets/brand/mark.svg` via `tools/export_icons.py`.
+
+Keep portraits recognizable. Mix in 40% grayscale and a light neutral tint once during thumbnail preparation, preserving transparency and the original files. Use solid fills and outlines for selection and state.
 
 ## Typography
 Use bundled DM Sans with the Qt application font as fallback. Qt supplies line metrics. Reserve the stage sizes for the selected name. Use page for Settings, heading for the brand and roster, and panel for section titles. Pair medium body copy with medium actions and semibold tuning values. Use tabular figures for meters. Use sentence case and left-align descriptions.
@@ -85,10 +90,10 @@ Use 8 px corners on buttons and fields, 12 px on portrait tiles and 16 px on the
 
 ## Components
 - **Buttons** are 40 px tall with an 8 px icon gap. Start and Stop share a 176 × 40 px target. Hover mixes in 13% text color, while quiet buttons fill with the field tone. Press mixes in 24% background. Keyboard focus adds a 2 px text-colored outline. Disabled actions use muted disabled text on the field tone.
-- **Navigation** uses 36 px tabs. Show the current page with lavender text on the field tone. Display platform shortcuts in Settings.
-- **Fields** use a 1 px seam that turns lavender on focus. Sliders use a 4 px track and 12 px handle with a 2 px focus edge. Dim unavailable index tuning and explain why it is off.
-- **Portraits** use a 104 px crop above a 56 px name and state strip. The optional `thumbnail_top` in the manifest sets the crop offset on a 208 px square, from 0 to 104 with a default of 28. Lighten on hover. Selection adds a 2 px lavender edge and a 20 px checked disc. Keyboard focus turns the edge white while preserving the check. Pair each state with text. Show initials until art loads.
-- **Motion** uses Qt OutCubic over 180 ms for hover, portrait crossfades and page changes. Slide the fixed-height stage and tuning panel together above the shared roster between Studio and Library. Let the incoming page settle by 8 px when entering or leaving Settings. Keep the microphone dock stationary. Move the transport color between lavender and coral on the same curve. Apply control labels immediately. Reduce motion jumps to the final frame.
+- **Navigation** uses 36 px tabs. Show the current page with slate blue text on the field tone. Display platform shortcuts in Settings.
+- **Fields** use a 1 px seam that turns slate blue on focus. Sliders use a 4 px track and 12 px handle with a 2 px focus edge. Dim unavailable index tuning and explain why it is off.
+- **Portraits** use a 104 px crop above a 56 px name and state strip. The optional `thumbnail_top` in the manifest sets the crop offset on a 208 px square, from 0 to 104 with a default of 28. Lighten on hover. Selection adds a 2 px slate blue edge and a 20 px checked disc. Keyboard focus turns the edge white while preserving the check. Pair each state with text. Show initials until art loads.
+- **Motion** uses Qt OutCubic over 180 ms for hover, portrait crossfades and page changes. Slide the fixed-height stage and tuning panel together above the shared roster between Studio and Library. Let the incoming page settle by 8 px when entering or leaving Settings. Keep the microphone dock stationary. Move the transport color between slate blue and clay red on the same curve. Apply control labels immediately. Reduce motion jumps to the final frame.
 - **Meters** sit beside the device labels with up to 48 segments and 2 px gaps. Reserve 60 px for dB readings on meters at least 144 px wide. Update the figures at 10 Hz and clear them at the floor. Follow measured levels with exponential attack and release times of about 31 and 111 ms. Refresh every 16 ms during activity and every 100 ms when idle or minimized.
 
 ## Do's and Don'ts

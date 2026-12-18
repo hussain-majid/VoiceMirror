@@ -50,22 +50,31 @@ def main():
         root = None
     if root is not None:
         root.title("VoiceMirror")
-        root.configure(bg="#101119")
+        background = "#161819"
+        root.configure(bg=background)
+        brand = ROOT / "assets" / "brand"
+        mark = None
+        try:
+            root.iconphoto(True, tk.PhotoImage(file=str(brand / "voicemirror.png")))
+            scale = 2 if root.winfo_fpixels("1i") >= 144 else 1
+            mark = tk.PhotoImage(file=str(brand / f"startup-{scale}x.png"))
+        except tk.TclError:
+            pass  # Let setup continue on Tk builds without PNG support.
         root.minsize(420, 170)
         root.resizable(False, False)
-        tk.Label(root, text="VoiceMirror", font=("TkDefaultFont", 18, "bold"),
-                 bg="#101119", fg="#F5F4FC").pack(anchor="w", pady=(24, 6), padx=24)
-        status = tk.Label(root, text="Checking your system…", fg="#B4B4CA",
-                          bg="#101119", wraplength=376, justify="left")
+        heading = tk.Label(root, text="VoiceMirror", image=mark, bg=background,
+                           fg="#F2F1EC", font="TkHeadingFont")
+        heading.pack(anchor="w", pady=(24, 6), padx=24)
+        status = tk.Label(root, text="Checking your system...", fg="#ADB3B5",
+                          bg=background, wraplength=376, justify="left")
         status.pack(anchor="w", pady=(4, 16), padx=24)
-        tk.Frame(root, height=3, bg="#BAA5FF").pack(side="bottom", fill="x")
         root.update()
     else:
         status = None
 
     def say(msg):
         if status is not None:
-            status.config(text=msg)
+            status.config(text=msg.replace("…", "..."))
             root.update()
         print(f"[VoiceMirror] {msg}", flush=True)
 
@@ -74,11 +83,11 @@ def main():
 
     def prepare():
         try:
-            messages.put(("status", "Checking your Python runtime…"))
+            messages.put(("status", "Checking your Python runtime..."))
             vp = ensure_runtime()
             if vp is None:
                 raise RuntimeError("Check Python 3.10–3.12, venv and your network connection.")
-            messages.put(("status", "Checking for updates…"))
+            messages.put(("status", "Checking for updates..."))
             report = lambda text: messages.put(("status", text))
             code = sync_latest_code(say=report)
             sync_requirements(code, vp, say=report)
@@ -107,7 +116,7 @@ def main():
                 root.mainloop()
             return 1
 
-    say("Setup done — opening VoiceMirror…")
+    say("Setup done — opening VoiceMirror...")
     if root is not None:
         root.destroy()
 

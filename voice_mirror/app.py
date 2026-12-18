@@ -244,6 +244,7 @@ class App(QWidget):
         row = layout(self.header, True, 4, (28, 12, 28, 12))
         self.mark = label("")
         row.addWidget(self.mark)
+        row.addSpacing(4)
         row.addWidget(label("VoiceMirror", 20, "ink", 600))
         row.addSpacing(32)
         self.tabs = []
@@ -420,6 +421,8 @@ class App(QWidget):
         box = layout(dock, gap=12, padding=(28, 16, 28, 12))
         self.mini = QWidget()
         row = layout(self.mini, True, 8)
+        self.compact_mark = label("")
+        row.addWidget(self.compact_mark)
         self.quick = QComboBox()
         self.quick.setAccessibleName("Switch voice")
         self.quick.activated.connect(lambda: self.select(self.quick.currentData()))
@@ -526,8 +529,8 @@ class App(QWidget):
         self.roster.search.selectAll()
 
     def update_icons(self):
-        self.setWindowIcon(icon("audio-lines", visuals.colors.accent, 48))
-        self.mark.setPixmap(icon("audio-lines", visuals.colors.ink, 28).pixmap(28, 28))
+        for widget, size in ((self.mark, 28), (self.compact_mark, 24)):
+            widget.setPixmap(icon("mark", visuals.colors.ink, size).pixmap(QSize(size, size), 3.0))
         self.roster.search_icon.setIcon(icon("search", visuals.colors.muted))
 
     def change_day_mode(self, checked):
