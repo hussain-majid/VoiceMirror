@@ -255,6 +255,7 @@ def install_runtime(gpu: bool, python_cmd: str) -> bool:
     MARKER.write_text(json.dumps({
         "requested_gpu": requested_gpu, "gpu": gpu, "os": current_os(),
         "python": python_cmd,
+        "req_hash": hashlib.sha256((BUNDLE_DIR / "requirements.txt").read_bytes()).hexdigest(),
     }, indent=2))
     log(f"Runtime ready — {mode}.")
     return True
@@ -264,6 +265,9 @@ def ensure_runtime() -> Path | None:
     """Make sure .venv exists for THIS machine. Returns venv python, or None."""
     gpu = has_nvidia_gpu()
     if runtime_ready(gpu):
+        # Upgraded source checkouts can gain UI dependencies without rebuilding torch.
+        if not getattr(sys, "frozen", False) and not in_runtime():
+            sync_requirements(BUNDLE_DIR, venv_python())
         log("Runtime already installed for this machine — launching.")
         return venv_python()
     python_cmd = find_python()

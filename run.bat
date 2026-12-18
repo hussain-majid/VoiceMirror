@@ -9,7 +9,7 @@ if "%1"=="--install" (
   exit /b 0
 )
 if exist .venv\Scripts\python.exe (
-  .venv\Scripts\python -m voice_mirror.app
+  python install.py
 ) else (
   echo No .venv found. Run run.bat --install first.
   exit /b 1

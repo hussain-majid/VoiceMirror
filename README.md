@@ -9,14 +9,24 @@ that character, not you.
 
 Works on **Ubuntu / Linux, macOS, and Windows**.
 
-## Compact mode and updates in v0.2.0
+## Voice studio
 
-Choose **Compact** for an always-on-top voice bar, or **Studio** for device setup
-and the session log. With the window focused, Ctrl+M switches views, Ctrl+Space
-toggles listening, and Esc stops recording and clears pending sentences.
-Audio already playing can finish. Type an English line and press Enter to send it
-to the virtual microphone. The waveform follows microphone volume.
-Voice conversion still processes a sentence after a pause.
+Select a portrait in **Studio** or search **Library** with Ctrl+F. Installed
+voices come first. Switching to another installed voice during a call drops
+queued speech and reopens the microphone when the voice is ready. Selecting a
+voice that needs a download stops listening. The pitch control uses semitones.
+Index influence is available when the character has a downloaded index.
+
+**Test voice** and **Speak** send audio to the virtual microphone. Enter sends
+a typed English line. The meters show microphone input and rendered output
+during playback, before device gain. Mute stops capture and clears queued speech.
+Audio already playing can finish.
+
+**Compact** keeps an always-on-top bar with a voice picker. With the window
+focused, Ctrl+M switches views, Ctrl+Space toggles listening and Esc stops
+capture or cancels pending speech. On macOS use Command for Ctrl shortcuts.
+**Settings** provides virtual mic setup, device refresh, reduced motion,
+release checks and the session log.
 
 Launchers with an updater check GitHub Releases when opened online.
 They download newer application code automatically and keep the existing models.
@@ -51,7 +61,7 @@ For Ubuntu 24.04 with system Python 3.12, install the native dependencies first.
 
 ```bash
 sudo apt update
-sudo apt install python3-venv python3-tk libportaudio2 libsndfile1 pulseaudio-utils sox ffmpeg
+sudo apt install python3-venv python3-tk libxcb-cursor0 libxkbcommon-x11-0 libportaudio2 libsndfile1 pulseaudio-utils sox ffmpeg
 ```
 
 From the project directory, run `python3 install.py --check`, then
@@ -82,7 +92,7 @@ python3 install.py  # On Windows use python install.py
 ## Pick a character
 
 All 26 Valorant agents are built in — see [CHARACTERS.md](CHARACTERS.md).
-Pick one in the app dropdown, or download its assets first:
+Pick one in the voice library, or download its assets first:
 
 ```bash
 .venv/bin/python download_assets.py --agent omen
@@ -119,11 +129,30 @@ per sentence on a GTX 1650. This is not instant live voice-changing.
 Python 3.10–3.12 recommended. Python 3.14 needs a newer torch index —
 `run.sh` handles this by preferring 3.12/3.11/3.10 and trying cu128 first.
 
+## Desktop assets
+
+The launcher installs Qt for Python (PySide6 Essentials) in the runtime.
+Keep voice files in their existing data folder. For source testing with the
+packaged app's models, set `VOICEMIRROR_DATA_DIR` to its persistent folder.
+Run `python install.py` to sync runtime dependencies after a source upgrade.
+
+To add a voice, register it in `characters.py`, then add a square
+`assets/characters/<id>.webp` or `.png` and an optional accent and source
+in `assets/characters/manifest.json`. Center the face near 40% of the image
+height. A PNG takes priority over WebP. Files in the persistent data folder's
+`assets/characters/` override bundled images. Missing art uses initials.
+
+Character artwork © Riot Games, sourced from [Valorant-API](https://valorant-api.com/)
+with individual URLs in the manifest. VoiceMirror is an independent project.
+DM Sans and Lucide licenses are in `assets/fonts/OFL.txt` and `assets/icons/LICENSE`.
+
 ## Files
 
 | File | What it does |
 |---|---|
-| `voice_mirror/app.py` | GUI + pipeline, character dropdown |
+| `voice_mirror/app.py` | Qt studio, library, settings and compact bar |
+| `voice_mirror/visuals.py` | Controls, character art and meters |
+| `voice_mirror/studio.py` | Audio worker, inventory, device and update checks |
 | `voice_mirror/tts_rvc.py` | Qwen + RVC, per-character |
 | `voice_mirror/transcribe.py` | Faster-Whisper translate |
 | `voice_mirror/virtual_mic.py` | Cross-platform virtual mic output |

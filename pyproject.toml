@@ -18,6 +18,7 @@ dependencies = [
     "librosa",
     "sounddevice",
     "numpy",
+    "PySide6-Essentials>=6.7,<6.11",
     "infer-rvc-python",
 ]
 

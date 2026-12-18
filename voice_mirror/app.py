@@ -1,450 +1,817 @@
-"""VoiceMirror desktop studio. Tk owns the UI, one worker owns the models."""
-import math
-import time
-import os
+"""VoiceMirror desktop. Qt owns the widgets. Studio owns capture and inference."""
+
 import queue
-import subprocess
 import sys
 import threading
-import tkinter as tk
-from pathlib import Path
-from tkinter import scrolledtext, ttk
+import time
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from characters import BY_ID, CHARACTERS
-from .config import BASE_DIR, TEST_LINES, VIRTUAL_MIC, agent_paths
-from .virtual_mic import current_os, play_to_virtual_mic, route_ready
+from PySide6.QtCore import QEvent, QSettings, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QShortcut
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QGraphicsOpacityEffect,
+    QGridLayout,
+    QLineEdit,
+    QPlainTextEdit,
+    QScrollArea,
+    QSizePolicy,
+    QSlider,
+    QStackedWidget,
+    QWidget,
+)
 
-BG, PANEL, FIELD = "#10131d", "#1b2030", "#282f43"
-INK, MUTED, MINT, CORAL = "#f5f6ff", "#b3bdd4", "#67edd0", "#ff998b"
+from characters import BY_ID
+
+from .bootstrap import BUNDLE_DIR, GITHUB_REPO
+from .config import AGENT, INDEX_INFLUENCE, PITCH_SHIFT, VIRTUAL_MIC
+from .studio import Studio, check_update
+from .virtual_mic import current_os
+from .visuals import (
+    ACCENT,
+    BG,
+    ERROR,
+    INK,
+    LIVE,
+    MUTED,
+    WARN,
+    Button,
+    Meter,
+    Portraits,
+    Stage,
+    Tile,
+    animate,
+    font,
+    icon,
+    label,
+    layout,
+    panel,
+    theme,
+    transition,
+)
+
+HINTS = {
+    "Linux": "Use PipeWire or PulseAudio in your desktop session. Choose CloveVoiceMic in your call.",
+    "Darwin": "Install BlackHole with Homebrew. Allow microphone access in System Settings and select BlackHole in your call.",
+    "Windows": "Install VB-CABLE as administrator and restart Windows. Choose CABLE Output in your call, or Voicemeeter Output if using Voicemeeter.",
+}
+
+MESSAGES = {
+    "start": "Preparing voice…",
+    "download": "Downloading character files…",
+    "test": "Preparing test audio…",
+    "text": "Preparing your line…",
+    "scan": "Checking audio devices…",
+    "setup": "Setting up the virtual mic…",
+}
 
 
-def label(parent, text, size=10, color=INK, weight="normal", **options):
-    return tk.Label(parent, text=text, bg=parent["bg"], fg=color, anchor="w",
-                    font=("Helvetica", size, weight), **options)
+class Roster(QWidget):
+    def __init__(self, portraits, select):
+        super().__init__()
+        box = layout(self, gap=12)
+        row = layout(horizontal=True, gap=8)
+        self.title = label("Voices", 21, weight=700)
+        row.addWidget(self.title)
+        self.count = label("", 13, MUTED)
+        row.addWidget(self.count)
+        row.addStretch()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search voices")
+        self.search.setAccessibleName("Search voices")
+        self.search.addAction(icon("search", MUTED), QLineEdit.ActionPosition.LeadingPosition)
+        self.search.setClearButtonEnabled(True)
+        self.search.setFixedWidth(196)
+        row.addWidget(self.search)
+        self.filter = QComboBox()
+        self.filter.addItems(["All voices", "Installed", "Available"])
+        self.filter.setAccessibleName("Filter voices")
+        self.filter.setFixedWidth(138)
+        row.addWidget(self.filter)
+        box.addLayout(row)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self.scroll.setMinimumHeight(164)
+        body = QWidget()
+        body.setStyleSheet(f"background:{BG}")
+        body.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+        self.grid = QGridLayout(body)
+        self.grid.setContentsMargins(0, 0, 4, 4)
+        self.grid.setSpacing(12)
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.scroll.setWidget(body)
+        box.addWidget(self.scroll)
+        self.empty = label("No matching voices. Clear the search or change the filter.", 14, MUTED)
+        self.tiles = {s: Tile(s, portraits, select) for s in BY_ID}
+        self.ready = set()
+        self.signature = None
+        self.search.textChanged.connect(self.arrange)
+        self.filter.currentIndexChanged.connect(self.arrange)
+        self.scroll.viewport().installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Resize:
+            self.arrange()
+        return super().eventFilter(obj, event)
+
+    def arrange(self):
+        width = self.scroll.viewport().width()
+        columns = max(1, (width + 8) // 162)
+        query = self.search.text().strip().casefold().replace("/", "")
+        mode = self.filter.currentIndex()
+        slugs = [
+            s
+            for s in sorted(BY_ID, key=lambda s: s not in self.ready)
+            if query in s and (not mode or (s in self.ready) == (mode == 1))
+        ]
+        self.count.setText(str(len(slugs)))
+        key = columns, tuple(slugs)
+        if key == self.signature:
+            return
+        old = self.signature
+        self.signature = key
+        while self.grid.count():
+            self.grid.takeAt(0).widget().hide()
+        for i in range(max(columns, old[0] if old else 0)):
+            self.grid.setColumnStretch(i, int(i < columns))
+        for i, s in enumerate(slugs):
+            tile = self.tiles[s]
+            self.grid.addWidget(tile, i // columns, i % columns)
+            tile.show()
+        if not slugs:
+            self.grid.addWidget(self.empty, 0, 0, 1, columns)
+            self.empty.show()
+        self.scroll.verticalScrollBar().setValue(0)
 
 
-def button(parent, text, command, color=FIELD):
-    return tk.Button(parent, text=text, command=command, bg=color,
-                     fg=INK if color == FIELD else BG, activebackground="#bbafff",
-                     activeforeground=BG, disabledforeground="#78849d",
-                     font=("Helvetica", 10, "bold"), relief="flat", bd=0,
-                     padx=14, pady=8, highlightthickness=0, cursor="hand2")
+class App(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("VoiceMirror")
+        self.setWindowIcon(icon("audio-lines", ACCENT, 48))
+        self.prefs = QSettings("VoiceMirror", "Studio")
+        self.engine = Studio()
+        self.portraits = Portraits(self)
+        self.agent = AGENT
+        self.ready, self.indexed = set(), set()
+        self.scanned = False
+        self.route = self.compact = self.listening = self.muted = False
+        self.busy = self.error = self.progress = ""
+        self.output_name = VIRTUAL_MIC
+        self.setMinimumSize(840, 660)
+        screen = self.screen().availableGeometry()
+        self.resize(min(1152, screen.width() - 60), min(832, screen.height() - 70))
+        self.body = layout(self, gap=0)
+        self.short = None
+        self.build_header()
+        self.pages = QStackedWidget()
+        self.body.addWidget(self.pages, 1)
+        studio = QWidget()
+        self.pages.addWidget(studio)
+        studio_box = layout(studio, gap=16, padding=(28, 8, 28, 16))
+        self.main_panel = QWidget()
+        row = layout(self.main_panel, horizontal=True, gap=16)
+        row.addWidget(self.build_stage(), 2)
+        self.tuning = self.build_tuning()
+        row.addWidget(self.tuning, 1)
+        studio_box.addWidget(self.main_panel)
+        self.roster = Roster(self.portraits, self.select)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setFocus()
+        studio_box.addWidget(self.roster, 1)
+        self.build_settings()
+        self.build_dock()
+        self.page = -1
+        # Fade only the page heading. A full-window opacity layer forces
+        # the entire high-DPI roster to repaint on every animation tick.
+        self.effect = QGraphicsOpacityEffect(self.roster.title)
+        self.roster.title.setGraphicsEffect(self.effect)
+        self.fade = animate(self, self.effect.setOpacity)
+        self.fade.finished.connect(lambda: self.effect.setEnabled(False))
+        self.navigate(0)
+        self.portraits.loaded.connect(self.receive_art)
+        self.portraits.load(self.devicePixelRatioF(), self.agent)
 
-
-class App:
-    def __init__(self, root):
-        self.root = root
-        self.jobs = queue.Queue()
-        self.events = queue.Queue()
-        self.models = None
-        self.agent = "clove"
-        self.mic = None
-        self.session = 0
-        self.inputs = []
-        self.busy = False
-        self.route = self.files = False
-        self.compact = False
-        self.level = 0.0
-        self.last_frame = time.monotonic()
-        self.auto_fold = True
-        root.title("VoiceMirror • 0.2")
-        root.geometry("800x720")
-        root.minsize(680, 580)
-        root.configure(bg=BG)
-        style = ttk.Style(root)
-        style.theme_use("clam")
-        style.configure("TCombobox", padding=7, arrowsize=14, arrowcolor=MINT,
-                        bordercolor=FIELD, lightcolor=FIELD, darkcolor=FIELD)
-        for key, color in (("fieldbackground", FIELD), ("background", FIELD),
-                           ("selectbackground", FIELD), ("foreground", INK),
-                           ("selectforeground", INK)):
-            style.map("TCombobox", **{key: [("readonly", color), ("disabled", color)]})
-        style.configure("Horizontal.TProgressbar", background=MINT, troughcolor=FIELD,
-                        borderwidth=0, lightcolor=MINT, darkcolor=MINT)
-
-        bar = tk.Frame(root, bg=BG)
-        bar.pack(fill="x", padx=18, pady=(12, 0))
-        self.wave = tk.Canvas(bar, width=86, height=38, bg=BG, highlightthickness=0)
-        self.wave.pack(side="left")
-        self.lines = [self.wave.create_line(4+6*i, 17, 4+6*i, 21, width=4,
-                      capstyle="round", fill=("#82edda", "#80d9ff", "#b4a5ff")[i//5])
-                      for i in range(14)]
-        self.name = label(bar, "Clove", 14, INK, "bold")
-        self.name.pack(side="left", padx=10)
-        self.badge = label(bar, "SETUP", 9, MINT, "bold")
-        self.badge.pack(side="left")
-        self.fold = button(bar, "Compact", self.toggle_panel)
-        self.fold.pack(side="right")
-        self.start = button(bar, "Start listening", self.toggle, MINT)
-        self.start.pack(side="right", padx=8)
-
-        composer = tk.Frame(root, bg=FIELD, padx=12, pady=4)
-        composer.pack(fill="x", padx=18, pady=(10, 0))
-        label(composer, "Text", 10, MUTED, "bold").pack(side="left", padx=(0, 10))
-        self.send = button(composer, "Speak  ↵", self.send_text)
-        self.send.pack(side="right")
-        self.entry = tk.Entry(composer, bg=FIELD, fg=INK, insertbackground=MINT,
-                              relief="flat", font=("Helvetica", 12), width=16)
-        self.entry.pack(side="left", fill="x", expand=True)
-        self.entry.bind("<Return>", self.send_text)
-        self.status = label(root, "", 10, MUTED, wraplength=540, justify="left")
-        self.status.pack(fill="x", padx=18, pady=(7, 5))
-        self.progress = ttk.Progressbar(root, mode="indeterminate")
-        self.progress.pack(fill="x", padx=18)
-        self.panel = tk.Frame(root, bg=BG)
-        self.panel.pack(fill="both", expand=True)
-        root.bind("<Escape>", self.escape)
-        root.bind("<Control-space>", lambda e: self.start.invoke())
-        root.bind("<Control-m>", self.toggle_panel)
-        root.after(30, self.animate)
-        label(self.panel, "VoiceMirror   /   Speak Hindi or English, or type a line in English.",
-              11, MUTED).pack(fill="x", padx=24, pady=12)
-
-        cards = tk.Frame(self.panel, bg=BG)
-        cards.pack(fill="x", padx=24)
-        cards.columnconfigure((0, 1), weight=1, uniform="cards")
-        voice, audio = [tk.Frame(cards, bg=PANEL, padx=16, pady=14) for _ in range(2)]
-        voice.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
-        audio.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
-        label(voice, "01    CHARACTER", 10, MINT, "bold").pack(fill="x")
-        self.character = ttk.Combobox(voice, values=[c[1] for c in CHARACTERS],
-                                      state="readonly", font=("Helvetica", 13))
-        self.character.set("Clove")
-        self.character.pack(fill="x", pady=(12, 6))
-        self.character.bind("<<ComboboxSelected>>", self.change_voice)
-        self.style = label(voice, BY_ID[self.agent][-1], 10, MUTED, height=2,
-                           wraplength=255, justify="left")
-        self.style.pack(fill="x")
-        self.assets = label(voice, "")
-        self.assets.pack(fill="x", pady=6)
-        self.download = button(voice, "Download character", lambda: self.submit("download"))
-        self.download.pack(fill="x", side="bottom")
-
-        label(audio, "02    INPUT MICROPHONE", 10, MINT, "bold").pack(fill="x")
-        self.input = ttk.Combobox(audio, state="readonly", font=("Helvetica", 13))
-        self.input.pack(fill="x", pady=(12, 6))
-        label(audio, f"In your call, select {VIRTUAL_MIC}.", 10, MUTED, height=2,
-              wraplength=255, justify="left").pack(fill="x")
-        self.output = label(audio, "")
-        self.output.pack(fill="x", pady=6)
-        self.setup = button(audio, "Set up virtual mic", lambda: self.submit("setup"))
-        self.setup.pack(fill="x", side="bottom")
-
-        controls = tk.Frame(self.panel, bg=PANEL, padx=16, pady=14)
-        controls.pack(fill="x", padx=24, pady=12)
-        label(controls, "Ctrl + Space   Listen     Esc   Stop", 10, MUTED).pack(side="left")
-        self.test = button(controls, "Test voice", lambda: self.submit("test"))
-        self.test.pack(side="left", padx=10)
-        self.refresh = button(controls, "Refresh devices", self.scan)
-        self.refresh.pack(side="left")
-        label(self.panel, "SESSION LOG", 9, MUTED, "bold").pack(fill="x", padx=24)
-        self.log = scrolledtext.ScrolledText(self.panel, height=4, width=40, wrap="word",
-            bg=PANEL, fg=MUTED, relief="flat", padx=12, pady=8, state="disabled",
-            font=("TkFixedFont", 10))
-        self.log.pack(fill="both", expand=True, padx=24, pady=(6, 16))
-        root.protocol("WM_DELETE_WINDOW", self.close)
-        threading.Thread(target=self.worker, daemon=True).start()
-        root.after(60, self.poll)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.poll)
+        self.timer.start(32)
+        self.frames = QTimer(self)
+        self.frames.setTimerType(Qt.TimerType.PreciseTimer)
+        self.frames.timeout.connect(self.animate)
+        self.frames.start(100)
+        for key, action in (
+            ("Ctrl+M", self.toggle_panel),
+            ("Ctrl+Space", self.start.click),
+            ("Esc", self.escape),
+            ("Ctrl+F", self.focus_search),
+        ):
+            QShortcut(key, self, activated=action)
         self.scan()
 
-    def toggle_panel(self, event=None):
-        self.auto_fold = False
+    def build_header(self):
+        self.header = QWidget()
+        row = layout(self.header, True, 8, (28, 14, 28, 14))
+        mark = label("")
+        mark.setPixmap(icon("audio-lines", ACCENT, 32).pixmap(32, 32))
+        row.addWidget(mark)
+        row.addWidget(label("VoiceMirror", 21, INK, 700))
+        row.addSpacing(28)
+        self.tabs = []
+        for i, (name, glyph) in enumerate(
+            [("Studio", "panels-top-left"), ("Library", "layout-grid"), ("Settings", "settings")]
+        ):
+            tab = Button(name, glyph, lambda checked=False, i=i: self.navigate(i), "quiet")
+            self.tabs.append(tab)
+            row.addWidget(tab)
+        row.addStretch()
+        self.current = label("", 14, ACCENT, 700)
+        row.addWidget(self.current)
+        row.addWidget(
+            Button("Compact", "minimize-2", self.toggle_panel, "quiet", "Compact • Ctrl+M")
+        )
+        self.body.addWidget(self.header)
+
+    def build_stage(self):
+        self.stage = Stage(self.portraits)
+        box = layout(self.stage, gap=4, padding=(24, 20, 0, 20))
+        self.badge = label("", 14, LIVE, 700)
+        box.addWidget(self.badge)
+        self.name = label("", 44, INK, 700)
+        box.addWidget(self.name)
+        self.style_text = label("", 15, INK)
+        self.style_text.setWordWrap(True)
+        self.style_text.setFixedHeight(48)
+        box.addWidget(self.style_text)
+        box.addStretch()
+        row = layout(horizontal=True, gap=8)
+        self.test = Button(
+            "Test voice",
+            "play",
+            lambda: self.submit("test"),
+            tip="Send a test phrase to the virtual microphone",
+        )
+        self.download = Button(
+            "Download voice", "download", lambda: self.submit("download"), "primary"
+        )
+        row.addWidget(self.test)
+        row.addWidget(self.download)
+        row.addStretch()
+        box.addLayout(row)
+        return self.stage
+
+    def build_tuning(self):
+        tuning = panel()
+        tuning.setMinimumWidth(264)
+        tuning.setFixedHeight(244)
+        box = layout(tuning, gap=6, padding=(20, 16, 20, 16))
+        heading = layout(horizontal=True)
+        heading.addWidget(label("Voice tuning", 18, weight=700))
+        heading.addStretch()
+        heading.addWidget(Button("", "rotate-ccw", self.reset, "quiet", "Reset tuning"))
+        box.addLayout(heading)
+        box.addStretch()
+
+        def slider(title, low, high, initial):
+            row = layout(horizontal=True)
+            row.addWidget(label(title))
+            row.addStretch()
+            value = label("", 14, ACCENT, 700)
+            row.addWidget(value)
+            box.addLayout(row)
+            control = QSlider(Qt.Orientation.Horizontal)
+            control.setAccessibleName(title)
+            control.setRange(low, high)
+            control.setValue(initial)
+            control.valueChanged.connect(self.tune)
+            box.addWidget(control)
+            return control, value
+
+        self.pitch, self.pitch_label = slider("Pitch", -12, 12, PITCH_SHIFT)
+        box.addSpacing(8)
+        self.index, self.index_label = slider(
+            "Index influence", 0, 100, round(INDEX_INFLUENCE * 100)
+        )
+        box.addStretch()
+        self.tune_note = label("", 12, MUTED)
+        box.addWidget(self.tune_note)
+        return tuning
+
+    def build_settings(self):
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        self.pages.addWidget(scroll)
+        content = QWidget()
+        scroll.setWidget(content)
+        box = layout(content, gap=14, padding=(28, 8, 28, 18))
+        box.addWidget(label("Settings", 24, weight=700))
+        device = panel()
+        settings = layout(device, gap=10, padding=20)
+        row = layout(horizontal=True)
+        row.addWidget(label("Virtual microphone", 18, weight=700))
+        row.addStretch()
+        self.refresh = Button("Refresh devices", "refresh-cw", self.scan)
+        self.setup = Button("Set up virtual mic", "settings-2", lambda: self.submit("setup"))
+        row.addWidget(self.refresh)
+        row.addWidget(self.setup)
+        settings.addLayout(row)
+        hint = label(HINTS[current_os()], 14, MUTED)
+        hint.setWordWrap(True)
+        settings.addWidget(hint)
+        box.addWidget(device)
+        self.reduce = QCheckBox("Reduce motion")
+        self.reduce.setChecked(self.prefs.value("reduceMotion", False, type=bool))
+        self.reduce.toggled.connect(self.reduce_motion)
+        QApplication.instance().setProperty("reduceMotion", self.reduce.isChecked())
+        preferences = layout(horizontal=True)
+        preferences.addWidget(self.reduce)
+        preferences.addStretch()
+        self.reinstall = Button("", "download", lambda: self.submit("download"), "quiet")
+        preferences.addWidget(self.reinstall)
+        box.addLayout(preferences)
+        row = layout(horizontal=True)
+        version = (BUNDLE_DIR / "version.txt").read_text().strip()
+        row.addWidget(label(f"Updates   {version}", 18, weight=700))
+        row.addStretch()
+        row.addWidget(Button("Releases", "circle-arrow-down", self.releases, "quiet"))
+        self.check = Button("Check for updates", "refresh-cw", self.check_updates)
+        row.addWidget(self.check)
+        box.addLayout(row)
+        self.update_status = label(
+            "The packaged launcher checks GitHub Releases when it opens.", 14, MUTED
+        )
+        self.update_status.setWordWrap(True)
+        box.addWidget(self.update_status)
+        row = layout(horizontal=True)
+        row.addWidget(label("Session log", 18, weight=700))
+        row.addStretch()
+        box.addLayout(row)
+        self.log = QPlainTextEdit()
+        self.log.setAccessibleName("Session log")
+        self.log.setMinimumHeight(100)
+        self.log.setReadOnly(True)
+        self.log.setMaximumBlockCount(500)
+        box.addWidget(self.log, 1)
+        box.addWidget(
+            label(
+                "Ctrl+Space   Listen or stop       Ctrl+M   Compact       Ctrl+F   Find a voice       Esc   Stop",
+                13,
+                MUTED,
+            )
+        )
+
+    def build_dock(self):
+        dock = panel("dock")
+        box = layout(dock, gap=10, padding=(28, 12, 28, 16))
+        self.mini = QWidget()
+        row = layout(self.mini, True, 8)
+        self.quick = QComboBox()
+        self.quick.setAccessibleName("Switch voice")
+        self.quick.activated.connect(lambda: self.select(self.quick.currentData()))
+        row.addWidget(self.quick, 1)
+        row.addWidget(Button("Studio", "maximize-2", self.toggle_panel, "quiet"))
+        self.mini.hide()
+        box.addWidget(self.mini)
+        row = layout(horizontal=True, gap=8)
+        self.entry = QLineEdit()
+        self.entry.setAccessibleName("English line for the virtual microphone")
+        self.entry.setPlaceholderText("Type an English line to send to your call")
+        self.entry.returnPressed.connect(self.send_text)
+        row.addWidget(self.entry, 1)
+        self.send = Button("Speak", "send-horizontal", self.send_text)
+        row.addWidget(self.send)
+        box.addLayout(row)
+        devices = layout(horizontal=True, gap=16)
+        left, right = layout(gap=6), layout(gap=6)
+        self.input = QComboBox()
+        self.input.setAccessibleName("Input microphone")
+        self.input.setPlaceholderText("Checking inputs…")
+        self.input.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.input.setMinimumContentsLength(6)
+        self.input.currentTextChanged.connect(self.input.setToolTip)
+        left.addWidget(label("Input microphone", 13, MUTED, 600))
+        left.addWidget(self.input)
+        self.input_meter = Meter(LIVE)
+        left.addWidget(self.input_meter)
+        devices.addLayout(left, 1)
+        right.addWidget(label("Virtual microphone", 13, MUTED, 600))
+        self.output = Button("", "headphones", lambda: self.navigate(2))
+        self.output.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        right.addWidget(self.output)
+        self.output_meter = Meter(ACCENT)
+        right.addWidget(self.output_meter)
+        devices.addLayout(right, 1)
+        self.mute = Button("Mute", "mic-off", self.toggle_mute)
+        self.mute.setFixedWidth(112)
+        self.start = Button("Start listening", "mic", self.toggle, "primary", "Ctrl+Space")
+        self.start.setFixedWidth(176)
+        self.start.setFixedHeight(46)
+        devices.addWidget(self.mute)
+        devices.addWidget(self.start)
+        box.addLayout(devices)
+        self.status = label("", 13, MUTED)
+        self.status.setWordWrap(True)
+        self.status.setMinimumHeight(20)
+        box.addWidget(self.status)
+        self.dock = dock
+        self.body.addWidget(dock)
+
+    def navigate(self, page):
+        if self.compact:
+            self.toggle_panel()
+        if self.page == page:
+            return
+        self.page = page
+        self.current.setVisible(page != 0)
+        self.main_panel.setVisible(page == 0)
+        self.pages.setCurrentIndex(int(page == 2))
+        self.roster.title.setText("Voice library" if page == 1 else "Voices")
+        for i, button in enumerate(self.tabs):
+            button.state(button.text(), button.glyph, "selected" if page == i else "quiet")
+        if page != 2:
+            self.effect.setEnabled(True)
+            transition(self.fade, 0.55, 1.0)
+
+    def toggle_panel(self):
         self.compact = not self.compact
         if self.compact:
-            self.full_size = self.root.geometry().split("+")[0].split("-")[0]
-            self.panel.pack_forget()
-            self.root.minsize(570, 168)
-            self.root.geometry("600x175")
-        else:
-            self.root.minsize(680, 580)
-            self.root.geometry(self.full_size)
-            self.panel.pack(fill="both", expand=True)
-        self.fold.config(text="Studio" if self.compact else "Compact")
-        self.root.attributes("-topmost", self.compact)
+            self.previous_size = self.size()
+        self.pages.setVisible(not self.compact)
+        self.header.setVisible(not self.compact)
+        self.mini.setVisible(self.compact)
+        self.setMinimumSize(QSize(690, 240) if self.compact else QSize(840, 660))
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.compact)
+        self.resize(QSize(780, 252) if self.compact else self.previous_size)
+        self.show()
 
-    def animate(self):
-        now = time.monotonic()
-        elapsed = now - self.last_frame
-        self.last_frame = now
-        target = min(1.0, self.mic.level * 9) if self.mic else 0
-        self.level += (target - self.level) * (1 - math.exp(-elapsed * (24 if target > self.level else 7)))
-        for i, line in enumerate(self.lines):
-            envelope = math.sin(math.pi * (i + 1) / 15)
-            ripple = (1 + math.sin(now * 7 - i * .65)) / 2
-            height = 1 + envelope * (2 + (10 if self.busy else self.level * 13) * (.35 + .65*ripple))
-            self.wave.coords(line, 4+6*i, 19-height, 4+6*i, 19+height)
-        self.root.after(16 if self.mic or self.busy or self.level > .01 else 140, self.animate)
-
-    def escape(self, event=None):
-        if self.mic:
-            self.toggle()
+    def escape(self):
+        if self.listening or self.busy in ("start", "test", "text"):
+            self.stop()
         elif self.compact:
             self.toggle_panel()
 
-    def send_text(self, event=None):
-        line = self.entry.get().strip()
-        if not line or self.busy or not (self.files and self.route):
-            return
-        if len(line) > 280:
-            self.status.config(text="Shorten your line to 280 characters.", fg=CORAL)
-            return
-        self.entry.delete(0, "end")
-        self.submit("text", line)
+    def focus_search(self):
+        self.navigate(1)
+        self.roster.search.setFocus()
+        self.roster.search.selectAll()
 
-    def say(self, message):
-        self.log.configure(state="normal")
-        self.log.insert("end", message + "\n")
-        self.log.see("end")
-        self.log.configure(state="disabled")
+    def reduce_motion(self, checked):
+        self.prefs.setValue("reduceMotion", checked)
+        QApplication.instance().setProperty("reduceMotion", checked)
 
-    def update_controls(self):
-        locked = self.busy or self.mic is not None
-        self.badge.config(text="LISTENING" if self.mic else "WORKING" if self.busy
-                          else "READY" if self.files and self.route and self.inputs else "SETUP")
-        for box in (self.character, self.input):
-            box.config(state="disabled" if locked else "readonly")
-        for btn in (self.download, self.setup, self.refresh):
-            btn.config(state="disabled" if locked else "normal")
-        ready = self.files and self.route and not locked
-        self.send.config(state="normal" if self.files and self.route and not self.busy else "disabled")
-        self.test.config(state="normal" if ready else "disabled")
-        self.start.config(state="normal" if self.mic or (ready and self.inputs) else "disabled",
-                          text="Stop listening" if self.mic else "Start listening",
-                          bg=CORAL if self.mic else MINT)
+    def reset(self):
+        self.pitch.setValue(PITCH_SHIFT)
+        self.index.setValue(round(INDEX_INFLUENCE * 100))
 
-    def check_files(self):
-        paths = agent_paths(self.agent)
-        self.files = all(paths[k].is_file() and paths[k].stat().st_size
-                         for k in ("ref_audio", "ref_text", "rvc_model"))
-        self.assets.config(text="Character ready" if self.files else "Character files needed",
-                           fg=MINT if self.files else MUTED)
-        self.download.config(text="Download again" if self.files else "Download character")
+    def tune(self):
+        pitch = self.pitch.value()
+        self.engine.tuning = pitch, self.index.value() / 100
+        self.pitch_label.setText(f"{pitch:+d} st" if pitch else "0 st")
+        enabled = self.agent in self.indexed
+        self.index.setEnabled(enabled)
+        self.index_label.setText(f"{self.index.value()}%" if enabled else "Off")
+        note = "Changes apply to the next sentence."
+        if not enabled:
+            note = (
+                "No index for this voice."
+                if not BY_ID[self.agent][4]
+                else "Download the index to enable."
+            )
+        self.tune_note.setText(note)
 
-    def guide(self):
-        steps = [(not self.files, "Download the selected character to get started."),
-                 (not self.route, "Set up the virtual mic, then choose it in your call."),
-                 (not self.inputs, "Connect an input microphone and refresh devices.")]
-        self.status.config(text=next((s for needed, s in steps if needed),
-                                     "Ready to listen. Test voice sends a sample to your call."), fg=INK)
-        self.update_controls()
+    def reload_art(self):
+        self.portraits.load(self.devicePixelRatioF(), self.agent)
+
+    def receive_art(self, slug, scale, sizes):
+        if scale == self.portraits.scale:
+            self.portraits.cache[slug] = sizes
+            self.roster.tiles[slug].update()
+            if slug == self.agent:
+                self.stage.update()
+
+    def event(self, event):
+        if event.type() == QEvent.Type.DevicePixelRatioChange and hasattr(self, "portraits"):
+            self.reload_art()
+        return super().event(event)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        short = self.height() < 742 and not self.compact
+        if self.short != short:
+            self.short = short
+            height = 188 if short else 244
+            self.main_panel.setFixedHeight(height)
+            self.stage.setFixedHeight(height)
+            self.tuning.setFixedHeight(height)
+            self.stage.layout().setContentsMargins(20, 8 if short else 20, 0, 10 if short else 20)
+            self.stage.layout().setSpacing(0 if short else 4)
+            self.name.setFont(font(34 if short else 44, 700))
+            self.style_text.setFixedHeight(40 if short else 48)
+            self.tuning.layout().setContentsMargins(18, 4 if short else 16, 18, 8 if short else 16)
+            self.tuning.layout().setSpacing(2 if short else 6)
+            pad = 6 if short else 14
+            self.header.layout().setContentsMargins(28, pad, 28, pad)
+            self.dock.layout().setSpacing(6 if short else 10)
+            self.dock.layout().setContentsMargins(28, 8 if short else 12, 28, 8 if short else 16)
+        QTimer.singleShot(0, self.fit_labels)
+
+    def fit_labels(self):
+        self.style_text.setFixedWidth(max(202, self.stage.width() - 310))
+        text = self.output_name if self.route else "Set up virtual mic"
+        if self.busy == "scan":
+            text = "Checking route…"
+        self.output.setText(
+            self.output.fontMetrics().elidedText(
+                text, Qt.TextElideMode.ElideRight, max(62, self.output.width() - 56)
+            )
+        )
+        self.output.setToolTip(f"Select {self.output_name} in your call. Open settings.")
+        self.output.setAccessibleName(self.output.toolTip())
 
     def scan(self):
-        self.check_files()
-        previous = self.input.get()
-        self.inputs = []
-        try:
-            import sounddevice as sd
-            self.inputs = [(i, d["name"]) for i, d in enumerate(sd.query_devices())
-                           if d["max_input_channels"] and d["name"] != VIRTUAL_MIC]
-            default = sd.default.device[0]
-        except Exception as exc:
-            self.say(f"Input unavailable: {exc}")
-            if current_os() == "Linux":
-                self.say("On Ubuntu, check libportaudio2 and run python3 install.py --check.")
-            default = -1
-        names = [f"{name}  [{i}]" for i, name in self.inputs]
-        self.input["values"] = names
-        if names:
-            pick = next((j for j, (i, _) in enumerate(self.inputs) if i == default), 0)
-            self.input.current(names.index(previous) if previous in names else pick)
-        else:
-            self.input.set("No microphone found")
         self.submit("scan")
 
-    def change_voice(self, event):
-        self.agent = CHARACTERS[self.character.current()][0]
-        self.name.config(text=BY_ID[self.agent][1])
-        self.style.config(text=BY_ID[self.agent][-1])
-        self.check_files()
-        self.guide()
-
     def submit(self, kind, payload=None):
-        self.busy = True
-        self.progress.start()
-        self.update_controls()
-        messages = {"text": "Generating speech for your call…", "download": "Downloading character files…", "setup": "Setting up virtual mic…",
-                    "scan": "Checking audio devices…", "start": "Preparing voice models…",
-                    "test": "Preparing test audio for your virtual mic…"}
-        self.status.config(text=messages[kind], fg=INK)
-        self.jobs.put((kind, self.agent, self.session, payload))
+        if self.busy:
+            return
+        self.error = self.progress = ""
+        self.busy = kind
+        self.engine.submit(kind, self.agent, payload)
+        self.refresh_controls()
+
+    def select(self, slug):
+        if self.busy in ("scan", "download", "setup"):
+            return
+        if self.page == 1 or (self.compact and slug not in self.ready):
+            self.navigate(0)
+        if slug == self.agent:
+            return
+        resume = self.listening and slug in self.ready and not self.muted
+        if self.listening or self.busy:
+            self.stop()
+        self.agent = slug
+        self.error = ""
+        if resume:
+            self.toggle()
+        else:
+            self.refresh_controls()
 
     def toggle(self):
-        if self.mic is None:
-            self.submit("start")
-        else:
-            self.session += 1
-            self.mic.stop()
-            self.mic = None
-            if getattr(self, "busy", False):
-                self.busy = False
-                self.progress.stop()
-            self.guide()
-            self.say("Stopped listening.")
+        if self.listening or self.busy == "start":
+            self.stop()
+        elif self.input.currentData() is not None and self.route and self.agent in self.ready:
+            self.listening = True
+            self.submit("start", self.input.currentData())
 
-    def start_input(self):
-        from .audio_in import MicListener
-        session, agent = self.session, self.agent
-        device = self.inputs[self.input.current()][0]
-        mic = MicListener(lambda audio: self.jobs.put(("sentence", agent, session, audio)),
-                          device=device)
-        mic.start()
-        self.mic = mic
-        self.status.config(text="Listening. Speak, then pause to send.", fg=MINT)
-        self.say(f"Listening on {self.input.get()}.")
+    def stop(self):
+        self.engine.stop()
+        self.busy = self.error = self.progress = ""
+        self.listening = self.muted = False
+        self.log.appendPlainText("Stopped. Discarded pending speech.")
+        self.refresh_controls()
+
+    def toggle_mute(self):
+        if self.muted:
+            self.muted = False
+            self.submit("start", self.input.currentData())
+        else:
+            self.engine.stop()
+            self.busy = self.error = self.progress = ""
+            self.muted = True
+            self.refresh_controls()
+
+    def send_text(self):
+        text = self.entry.text().strip()
+        if not text or not self.send.isEnabled():
+            return
+        if len(text) > 280:
+            self.error = "Shorten the line to 280 characters."
+            self.guide()
+            return
+        self.entry.clear()
+        self.submit("text", text)
+
+    def guide(self):
+        if self.error:
+            message, color = self.error, ERROR
+        elif self.progress or self.busy:
+            message, color = self.progress or MESSAGES[self.busy], WARN
+        elif self.muted:
+            message, color = "Microphone muted. Audio already playing can finish.", WARN
+        elif self.listening:
+            message, color = "Listening. Speak in Hindi or English, then pause to send.", LIVE
+        elif self.agent not in self.ready:
+            message, color = f"Download {BY_ID[self.agent][1]} to use this voice.", MUTED
+        elif not self.route:
+            message, color = "Open Settings to set up your virtual mic.", WARN
+        elif not self.input.count():
+            message, color = (
+                "Connect a microphone and refresh devices in Settings. Typed speech is available.",
+                WARN,
+            )
+        else:
+            message, color = (
+                f"Ready. Choose {self.output_name} as the microphone in your call.",
+                MUTED,
+            )
+        self.status.setText(message)
+        self.status.setStyleSheet(f"color:{color}")
+
+    def refresh_controls(self):
+        ready = self.agent in self.ready
+        name = BY_ID[self.agent][1]
+        self.stage.select(self.agent)
+        self.name.setText(name)
+        self.current.setText(name)
+        self.style_text.setText(BY_ID[self.agent][-1])
+        self.quick.setCurrentIndex(self.quick.findData(self.agent))
+        self.tune()
+        locked = bool(self.busy or self.listening)
+        can_send = ready and self.route and not self.busy
+        self.input.setEnabled(not locked and bool(self.input.count()))
+        self.quick.setEnabled(self.busy not in ("scan", "download", "setup"))
+        self.reinstall.state(f"Download {name} again", "download", "quiet")
+        self.reinstall.setVisible(ready)
+        for control in (self.refresh, self.setup, self.reinstall, self.download):
+            control.setEnabled(not locked)
+        self.test.setVisible(ready)
+        self.test.setEnabled(bool(can_send and not self.listening))
+        self.download.setVisible(self.scanned and not ready)
+        failed = self.error.startswith("Download failed")
+        self.download.state("Retry download" if failed else "Download voice", "download", "primary")
+        self.send.setEnabled(bool(can_send and not self.muted))
+        self.mute.setEnabled(self.listening and self.busy != "start")
+        if self.muted:
+            self.mute.state("Unmute", "mic", "selected")
+        else:
+            self.mute.state("Mute", "mic-off", "normal")
+        self.start.setEnabled(bool(self.listening or (can_send and self.input.count())))
+        if self.listening:
+            self.start.state("Stop listening", "square", "stop")
+        else:
+            self.start.state("Start listening", "mic", "primary")
+        for slug, tile in self.roster.tiles.items():
+            selected = slug == self.agent
+            state = "Ready" if slug in self.ready else "Download"
+            if not self.scanned:
+                state = "Loading"
+            if selected:
+                if self.busy in ("download", "start", "test", "text"):
+                    state = "Loading"
+                elif self.listening and not self.muted:
+                    state = "Active"
+                caption = {
+                    "Download": "Download required",
+                    "Active": "Listening",
+                    "Loading": "Loading…",
+                    "Ready": "Ready",
+                }[state]
+                if self.busy == "download":
+                    caption = "Downloading…"
+                elif failed:
+                    caption = "Download failed"
+                elif self.muted:
+                    caption = "Muted"
+                elif self.busy in ("test", "text"):
+                    caption = "Speaking" if self.engine.playback else "Preparing speech…"
+                self.badge.setText(caption)
+                color = LIVE if state in ("Ready", "Active") and not self.muted else WARN
+                self.badge.setStyleSheet(f"color:{ERROR if failed else color}")
+            tile.status(selected, state)
+            tile.setEnabled(self.busy not in ("scan", "download", "setup"))
+        self.fit_labels()
+        self.guide()
+
+    def inventory(self, result):
+        self.scanned = True
+        self.ready, self.indexed = result
+        self.roster.ready = self.ready
+        self.roster.arrange()
+        self.quick.clear()
+        for slug in sorted(BY_ID, key=lambda s: s not in self.ready):
+            self.quick.addItem(
+                BY_ID[slug][1] + ("" if slug in self.ready else "   •   Download"), slug
+            )
+
+    def apply_devices(self, result):
+        inputs, default, error, self.route, self.output_name = result
+        previous = self.input.currentData()
+        self.input.clear()
+        self.input.setPlaceholderText("No input found")
+        for i, name in inputs:
+            self.input.addItem(f"{name}  [{i}]", i)
+        if inputs:
+            index = self.input.findData(previous) if previous is not None else -1
+            self.input.setCurrentIndex(
+                index if index >= 0 else max(0, self.input.findData(default))
+            )
+        if error:
+            self.log.appendPlainText(error)
+        self.log.appendPlainText(
+            f"{len(inputs)} inputs found. {self.output_name} "
+            + ("is ready." if self.route else "is unavailable.")
+        )
+
+    def check_updates(self):
+        self.check.setEnabled(False)
+        self.update_status.setText("Checking GitHub Releases…")
+        events = self.engine.events
+
+        def run():
+            try:
+                result = check_update()
+            except (OSError, ValueError, KeyError, TypeError):
+                result = "Couldn’t check for updates. Check your connection and try again."
+            events.put(("updates", None, result))
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def releases(self):
+        QDesktopServices.openUrl(QUrl(f"https://github.com/{GITHUB_REPO}/releases"))
 
     def poll(self):
-        while not self.events.empty():
-            kind, session, result = self.events.get_nowait()
-            if session != self.session:
+        for _ in range(32):
+            try:
+                kind, session, result = self.engine.events.get_nowait()
+            except queue.Empty:
+                return
+            if kind == "updates":
+                self.check.setEnabled(True)
+                self.update_status.setText(result)
+                continue
+            if session != self.engine.session:
                 continue
             if kind == "log":
-                self.say(result)
+                self.log.appendPlainText(result)
+                continue
+            if kind == "inventory":
+                self.inventory(result)
+                self.refresh_controls()
+                continue
+            if kind == "progress":
+                self.progress = result
+                self.refresh_controls()
                 continue
             if kind != "sentence":
-                self.busy = False
-                self.progress.stop()
-            try:
-                if isinstance(result, Exception):
-                    raise result
-                if kind in ("scan", "setup"):
-                    self.route = result
-                    if not result and current_os() == "Linux":
-                        self.say("Virtual mic offline. Click Set up virtual mic in your desktop session.")
-                    self.output.config(text="Virtual mic ready" if result else "Virtual mic unavailable",
-                                       fg=MINT if result else MUTED)
+                self.busy = ""
+            self.progress = ""
+            if isinstance(result, Exception):
+                self.log.appendPlainText(f"{kind.capitalize()} failed: {result}")
                 if kind == "start":
-                    self.start_input()
-                elif kind != "sentence":
-                    self.check_files()
-                    if self.mic:
-                        self.status.config(text="Listening. Speak, then pause to send.", fg=MINT)
-                    else:
-                        self.guide()
-                    if kind == "scan" and self.auto_fold and self.files and self.route and self.inputs:
-                        self.toggle_panel()
-            except Exception as exc:
+                    self.listening = False
+                if kind == "scan":
+                    self.route = False
                 if self.compact:
                     self.toggle_panel()
-                self.say(f"{kind.capitalize()} failed: {exc}")
-                if "out of memory" in str(exc).lower():
-                    self.say("Close GPU-intensive apps and restart VoiceMirror.")
-                self.status.config(text="Check the session log for details, then retry.", fg=CORAL)
-            self.update_controls()
-        self.root.after(60, self.poll)
+                self.error = (
+                    f"{kind.capitalize()} failed. See the session log in Settings, then retry."
+                )
+                if "out of memory" in str(result).lower():
+                    self.error = "Out of GPU memory. Close GPU-intensive apps and retry."
+            elif kind in ("scan", "setup"):
+                self.apply_devices(result)
+            elif kind == "download":
+                self.inventory(result)
+            elif kind == "sentence":
+                self.error = ""
+            elif kind == "start":
+                self.log.appendPlainText(f"Listening on {self.input.currentText()}.")
+            self.refresh_controls()
 
-    def setup_route(self):
-        system = current_os()
-        if system == "Windows":
-            cmd = ["powershell", "-ExecutionPolicy", "Bypass", "-File",
-                   str(ROOT / "scripts/setup_virtual_mic_windows.ps1")]
-        else:
-            script = "linux" if system == "Linux" else "macos"
-            cmd = ["bash", str(ROOT / f"scripts/setup_virtual_mic_{script}.sh")]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-        details = (result.stdout + result.stderr).strip()
-        if result.returncode:
-            raise RuntimeError(details or "Virtual mic setup failed.")
-        self.events.put(("log", self.session, details))
-        return route_ready()
+    def animate(self):
+        mic = self.engine.mic
+        playback = self.engine.playback
+        rms = 0
+        if playback:
+            start, levels = playback
+            i = int((time.monotonic() - start) * 50)
+            if 0 <= i < len(levels):
+                rms = float(levels[i])
+        self.input_meter.sample(mic.level if mic and not self.muted else 0)
+        self.output_meter.sample(rms)
+        active = mic or playback or self.input_meter.value or self.output_meter.value
+        interval = 16 if active and not self.isMinimized() else 100
+        if self.frames.interval() != interval:
+            self.frames.setInterval(interval)
 
-    def release_models(self):
-        if self.models is not None:
-            import gc
-            import torch
-            self.models = None
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-
-    def worker(self):
-        count = 0
-        while True:
-            kind, agent, session, audio = self.jobs.get()
-            if session != self.session:
-                continue
-            result = None
-            try:
-                if kind == "scan":
-                    result = route_ready()
-                elif kind == "setup":
-                    result = self.setup_route()
-                elif kind == "download":
-                    from download_assets import download_ref_clip, download_rvc
-                    self.release_models()
-                    download_ref_clip(agent)
-                    download_rvc(agent)
-                else:
-                    if self.models is None or self.models[0] != agent:
-                        self.release_models()
-                        self.events.put(("log", session, "Loading models. First use may take several minutes."))
-                        from .transcribe import Transcriber
-                        from .tts_rvc import CloveVoice
-                        self.models = (agent, Transcriber(), CloveVoice(agent=agent))
-                    if kind in ("sentence", "test", "text"):
-                        text = audio if kind == "text" else TEST_LINES[0]
-                        if kind == "sentence":
-                            text, lang = self.models[1].transcribe_to_english(audio)
-                            if not text or session != self.session:
-                                continue
-                            self.events.put(("log", session, f"You ({lang}): {text}"))
-                        count += 1
-                        wav, _ = self.models[2].speak(text, BASE_DIR / "outputs", tag=str(count))
-                        if session != self.session:
-                            continue
-                        play_to_virtual_mic(wav)
-                        self.events.put(("log", session, f"Sent {wav.name} to {VIRTUAL_MIC}."))
-            except Exception as exc:
-                result = RuntimeError(str(exc) or type(exc).__name__)
-            self.events.put((kind, session, result))
-
-    def close(self):
-        self.session += 1
-        if self.mic:
-            self.mic.stop()
-        self.root.destroy()
-
-
-def _fix_venv_tcltk():
-    """Help tkinter find init.tcl/tk.tcl inside uv / python-build-standalone venvs.
-
-    uv's standalone Python compiles Tcl with a hardcoded /tools/deps
-    prefix, so once the frozen launcher's TCL_LIBRARY/TK_LIBRARY are
-    stripped (see bootstrap.child_env), Tcl inside a .venv still can't
-    find init.tcl — its search list has no path under sys.base_prefix.
-    Point it at the Tcl/Tk that ships with THIS python instead:
-    <base_prefix>/lib/tcl8.6/init.tcl (or <base_prefix>/tcl/...).
-    If the vars are already set (e.g. a system Python with working Tcl),
-    leave them alone.
-    """
-    base = Path(sys.base_prefix)
-    for env_key, marker, patterns in (
-        ("TCL_LIBRARY", "init.tcl", ["tcl*/init.tcl", "tcltk/tcl*/init.tcl"]),
-        ("TK_LIBRARY", "tk.tcl", ["tk*/tk.tcl", "tcltk/tk*/tk.tcl"]),
-    ):
-        if os.environ.get(env_key):
-            continue
-        for parent in (base / "lib", base / "tcl"):
-            if not parent.is_dir():
-                continue
-            matches = []
-            for pat in patterns:
-                matches.extend(parent.glob(pat))
-            if matches:
-                # Highest version first (tcl9.0 before tcl8.6).
-                os.environ[env_key] = str(sorted(matches, reverse=True)[0].parent)
-                break
-        # If nothing matched, leave the var unset: Tcl falls back to its
-        # compiled-in library path, which beats pointing at a wrong
-        # init.tcl (e.g. /usr/lib/blt2.5/init.tcl is NOT Tcl's init.tcl).
+    def closeEvent(self, event):
+        self.timer.stop()
+        self.frames.stop()
+        self.portraits.pool.clear()
+        self.engine.close()
+        super().closeEvent(event)
 
 
 def main():
-    _fix_venv_tcltk()
-    root = tk.Tk()
-    App(root)
-    root.mainloop()
+    application = QApplication(sys.argv)
+    theme(application)
+    window = App()
+    window.show()
+    application.exec()
 
 
 if __name__ == "__main__":

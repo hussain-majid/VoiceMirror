@@ -1,17 +1,19 @@
 import io
 import json
 import os
-import queue
 import sys
 import tempfile
-import tkinter as tk
 import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from voice_mirror import bootstrap as b
-from voice_mirror.app import App
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtWidgets import QApplication
+from voice_mirror.app import App, theme
+from voice_mirror.studio import Studio, inventory
+from characters import BY_ID
 
 
 class ReleaseTests(unittest.TestCase):
@@ -73,41 +75,105 @@ class ReleaseTests(unittest.TestCase):
 
 
 class StudioTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.qt = QApplication.instance() or QApplication([])
+        theme(cls.qt)
+
+    def setUp(self):
+        with patch.object(Studio, "worker", lambda self: None), patch.object(App, "scan", lambda self: None):
+            self.window = App()
+        self.addCleanup(self.window.close)
+        self.window.inventory(({"clove", "cypher"}, {"cypher"}))
+        self.window.apply_devices(([(7, "USB")], 7, "", True, "CloveVoiceMic"))
+        self.window.refresh_controls()
+
     def test_typed_line(self):
-        app = App.__new__(App)
-        app.entry = Mock()
-        app.entry.get.return_value = "  hello  "
-        app.busy = False
-        app.files = app.route = True
-        app.submit = Mock()
-        app.send_text()
-        app.submit.assert_called_once_with("text", "hello")
+        self.window.entry.setText("  hello  ")
+        self.window.send.click()
+        self.assertEqual(self.window.engine.jobs.get_nowait(), ("text", "clove", 0, "hello"))
 
     def test_worker_sends_text_without_transcribing(self):
-        app = App.__new__(App)
-        app.session = 2
+        engine = self.window.engine
         voice, transcriber = Mock(), Mock()
         voice.speak.return_value = (Path("line.wav"), 24000)
-        app.models = ("clove", transcriber, voice)
-        app.jobs, app.events = Mock(), queue.Queue()
-        app.jobs.get.side_effect = [("text", "clove", 2, "hello"), StopIteration]
-        with patch("voice_mirror.app.play_to_virtual_mic") as play, self.assertRaises(StopIteration):
-            app.worker()
+        engine.models = ("clove", transcriber, voice)
+        self.window.pitch.setValue(3)
+        engine.submit("text", "clove", "hello")
+        engine.jobs.put(None)
+        with patch("voice_mirror.studio.play_to_virtual_mic") as play:
+            engine.worker()
         transcriber.transcribe_to_english.assert_not_called()
+        voice.configure.assert_called_once_with(3, .66)
         play.assert_called_once_with(Path("line.wav"))
 
-    @unittest.skipUnless(os.environ.get("DISPLAY"), "needs an X display")
+    def test_failed_voice_switch_keeps_the_previous_models(self):
+        engine = self.window.engine
+        voice, transcriber = Mock(), Mock()
+        engine.models = ("clove", transcriber, voice)
+        voice.select_voice.side_effect = [OSError("invalid reference"), None]
+        with self.assertRaises(OSError):
+            engine.ensure_models("cypher", 0)
+        self.assertEqual(engine.models, ("clove", transcriber, voice))
+        engine.ensure_models("cypher", 0)
+        self.assertEqual(engine.models, ("cypher", transcriber, voice))
+
     def test_window(self):
-        root = tk.Tk()
-        self.addCleanup(root.destroy)
-        with patch.object(App, "scan"), patch.object(App, "worker"):
-            app = App(root)
-            root.update()
-            app.toggle_panel()
-            app.animate()
-            root.update()
-            self.assertFalse(app.panel.winfo_ismapped())
-            self.assertTrue(app.start.winfo_ismapped())
-            app.escape()
-            root.update()
-            self.assertTrue(app.panel.winfo_ismapped())
+        app = self.window
+        app.show()
+        self.qt.processEvents()
+        app.toggle_panel()
+        app.animate()
+        self.qt.processEvents()
+        self.assertFalse(app.pages.isVisible())
+        self.assertTrue(app.start.isVisible())
+        app.escape()
+        self.qt.processEvents()
+        self.assertTrue(app.pages.isVisible())
+
+    def test_live_switch_invalidates_pending_speech_and_respects_mute(self):
+        app = self.window
+        app.listening = True
+        app.engine.submit("sentence", "clove", "late")
+        app.select("cypher")
+        self.assertTrue(app.index.isEnabled())
+        self.assertNotEqual(app.engine.jobs.get_nowait()[2], app.engine.session)
+        self.assertEqual(app.engine.jobs.get_nowait(), ("start", "cypher", app.engine.session, 7))
+        app.engine.events.put(("start", app.engine.session, None))
+        app.poll()
+        app.mute.click()
+        self.assertTrue(app.muted)
+        self.assertFalse(app.send.isEnabled())
+        app.select("clove")
+        self.assertFalse(app.listening)
+        self.assertTrue(app.engine.jobs.empty())
+
+    def test_library_and_short_layout(self):
+        app = self.window
+        app.resize(840, 660)
+        app.show()
+        self.qt.processEvents()
+        app.roster.search.setText("KAY/O")
+        app.roster.tiles["kayo"].click()
+        self.qt.processEvents()
+        self.assertEqual(app.name.text(), "KAY/O")
+        self.assertTrue(app.download.isVisibleTo(app))
+        self.assertTrue(app.main_panel.rect().contains(app.stage.geometry()))
+        self.assertFalse(app.start.isEnabled())
+        app.roster.filter.setCurrentIndex(1)
+        self.assertTrue(app.roster.empty.isVisibleTo(app))
+
+    def test_bundled_portraits_match_registry(self):
+        portraits = self.window.portraits
+        self.assertEqual(set(portraits.metadata), set(BY_ID))
+        portraits.pool.waitForDone()
+        self.qt.processEvents()
+        self.assertEqual(set(portraits.cache), set(BY_ID))
+
+    def test_partial_and_unindexed_downloads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("clove_ref_24k.wav", "clove_ref_text.txt", "clove.pth", "cypher.pth"):
+                (root / name).write_bytes(b"test")
+            with patch("voice_mirror.config.ASSETS_DIR", root):
+                self.assertEqual(inventory(), ({"clove"}, set()))

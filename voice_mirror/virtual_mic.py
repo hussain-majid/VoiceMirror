@@ -109,3 +109,19 @@ def play_to_virtual_mic(wav_path: Path, monitor: bool = MONITOR_LOCAL):
     if monitor:
         sd.play(data, sr)  # default output, so you can hear it yourself
         sd.wait()
+
+
+def output_name() -> str:
+    """Name to select in a call, including secondary sink choices."""
+    system = current_os()
+    if system == "Linux":
+        return VIRTUAL_MIC_NAMES[system]
+    sink = find_sink_device()
+    if sink is not None:
+        import sounddevice as sd
+        name = sd.query_devices(sink)["name"]
+        if "voicemeeter" in name.lower():
+            return "Voicemeeter Output"
+        if "blackhole" in name.lower() or "voicemirror" in name.lower():
+            return name
+    return VIRTUAL_MIC_NAMES[system]

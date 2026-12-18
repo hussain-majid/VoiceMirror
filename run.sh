@@ -53,7 +53,7 @@ if [ "$1" = "--install" ]; then
 fi
 
 if [ -d .venv ]; then
-  .venv/bin/python -m voice_mirror.app
+  "$(pick_python)" install.py
 else
   echo "No .venv found. Run ./run.sh --install first."
   exit 1

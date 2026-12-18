@@ -13,3 +13,4 @@ sounddevice
 numpy
 infer-rvc-python
 pyyaml
+PySide6-Essentials>=6.7,<6.11

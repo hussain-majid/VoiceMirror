@@ -73,13 +73,7 @@ class CloveVoice:
     """Kept name for backwards compat — this is now the generic VoiceMirror voice."""
 
     def __init__(self, agent: str = "clove"):
-        self.agent = agent
-        paths = agent_paths(agent)
-        self.ref_audio = paths["ref_audio"]
-        self.ref_text_file = paths["ref_text"]
-        self.rvc_model = paths["rvc_model"]
-        self.rvc_index = paths["rvc_index"]
-        if not self.ref_audio.exists():
+        if not agent_paths(agent)["ref_audio"].exists():
             raise FileNotFoundError(
                 f"No assets for '{agent}'. Run: python download_assets.py --agent {agent}"
             )
@@ -127,12 +121,7 @@ class CloveVoice:
                 f"Qwen model still has meta tensors after load: {_meta[:5]}. "
                 "Generation would crash — check low_cpu_mem_usage/device_map."
             )
-        ref_text = self.ref_text_file.read_text(encoding="utf-8").strip()
-        self.voice_prompt = self.tts.create_voice_clone_prompt(
-            ref_audio=str(self.ref_audio),
-            ref_text=ref_text,
-            x_vector_only_mode=False,
-        )
+        self.select_voice(agent)
         print("Loading RVC v2 converter ...")
         _patch_rvc_hubert()
         from infer_rvc_python import BaseLoader
@@ -156,19 +145,41 @@ class CloveVoice:
         # (is_half=True) by default — fastest. If the RVC output sounds
         # like static / NaNs on a Mac, uncomment the next line to force
         # float32 on MPS:  self.rvc.config.is_half = False
-        idx = str(self.rvc_index) if self.rvc_index.exists() else ""
+        self.configure(PITCH_SHIFT, INDEX_INFLUENCE)
+        print(f"Both models loaded and ready for {agent}!")
+
+    def select_voice(self, agent: str):
+        """Only the prompt and converter weights change between characters."""
+        paths = agent_paths(agent)
+        prompt = self.tts.create_voice_clone_prompt(
+            ref_audio=str(paths["ref_audio"]),
+            ref_text=paths["ref_text"].read_text(encoding="utf-8").strip(),
+            x_vector_only_mode=False,
+        )
+        # Publish only after successful prompt creation. A failed switch
+        # leaves the previous speaker usable.
+        self.agent = agent
+        self.ref_audio = paths["ref_audio"]
+        self.ref_text_file = paths["ref_text"]
+        self.rvc_model = paths["rvc_model"]
+        self.rvc_index = paths["rvc_index"]
+        self.voice_prompt = prompt
+
+    def configure(self, pitch: int, influence: float):
+        """Refresh the RVC configuration without rebuilding Qwen or HuBERT."""
+        has_index = self.rvc_index.is_file() and self.rvc_index.stat().st_size > 0
+        idx = str(self.rvc_index) if has_index else ""
         self.rvc.apply_conf(
-            tag=agent,
+            tag=self.agent,
             file_model=str(self.rvc_model),
             pitch_algo="rmvpe+",
-            pitch_lvl=PITCH_SHIFT,
+            pitch_lvl=pitch,
             file_index=idx,
-            index_influence=INDEX_INFLUENCE if idx else 0.0,
+            index_influence=influence if idx else 0.0,
             respiration_median_filtering=3,
             envelope_ratio=0.25,
             consonant_breath_protection=0.33,
         )
-        print(f"Both models loaded and ready for {agent}!")
 
     def speak(self, text: str, out_dir: Path, tag: str = "out") -> tuple[Path, int]:
         """Generate one line in the character's voice. Returns (wav_path, sample_rate)."""

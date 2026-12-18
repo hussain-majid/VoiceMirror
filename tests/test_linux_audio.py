@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import numpy  # Load before patching sys.modules for simulated audio devices.
 
 from voice_mirror import bootstrap, virtual_mic
-from voice_mirror.app import App
+from voice_mirror.studio import Studio
 
 
 class RuntimeTests(unittest.TestCase):
@@ -57,17 +57,14 @@ class InputTests(unittest.TestCase):
         self.sd.InputStream.return_value.close.assert_called_once()
 
     def test_stop_discards_late_audio(self):
-        app = App.__new__(App)
-        app.session, app.agent = 0, "clove"
-        app.input, app.jobs, app.status, app.say = Mock(), Mock(), Mock(), Mock()
-        app.inputs = [(7, "USB")]
-        app.input.current.return_value = 0
-        app.guide = Mock()
-        app.start_input()
-        callback = app.mic.on_sentence
-        app.toggle()
+        with patch.object(Studio, "worker"):
+            studio = Studio()
+        self.addCleanup(studio.close)
+        studio.start_input("clove", studio.session, 7)
+        callback = studio.mic.on_sentence
+        studio.stop()
         callback("late")
-        self.assertNotEqual(app.session, app.jobs.put.call_args.args[0][2])
+        self.assertNotEqual(studio.session, studio.jobs.get_nowait()[2])
 
 
 @patch.object(virtual_mic, "current_os", return_value="Linux")

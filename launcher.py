@@ -49,13 +49,16 @@ def main():
     except Exception:
         root = None
     if root is not None:
-        root.title("VoiceMirror — setting up")
-        root.geometry("440x180")
-        tk.Label(root, text="VoiceMirror is setting up for this computer…",
-                 wraplength=380, justify="left").pack(pady=12, padx=12)
-        status = tk.Label(root, text="Checking your system…", fg="grey",
-                          wraplength=380, justify="left")
-        status.pack(pady=4, padx=12)
+        root.title("VoiceMirror")
+        root.configure(bg="#101119")
+        root.minsize(420, 170)
+        root.resizable(False, False)
+        tk.Label(root, text="VoiceMirror", font=("TkDefaultFont", 18, "bold"),
+                 bg="#101119", fg="#F5F4FC").pack(anchor="w", pady=(24, 6), padx=24)
+        status = tk.Label(root, text="Checking your system…", fg="#B4B4CA",
+                          bg="#101119", wraplength=376, justify="left")
+        status.pack(anchor="w", pady=(4, 16), padx=24)
+        tk.Frame(root, height=3, bg="#BAA5FF").pack(side="bottom", fill="x")
         root.update()
     else:
         status = None

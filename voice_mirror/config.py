@@ -32,7 +32,7 @@ else:
 ASSETS_DIR = BASE_DIR / "assets"
 ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
-# Default character — changed from the GUI dropdown. See characters.py for all 26.
+# Default character — changed from the studio. See characters.py for all 26.
 AGENT = "clove"
 
 # --- Models (same as the Colab notebook that proved this pipeline) ---
