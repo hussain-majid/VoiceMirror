@@ -104,9 +104,10 @@ def theme(app):
         QSlider::handle:horizontal {{background:{INK}; width:14px; margin:-5px 0; border-radius:7px;}}
         QSlider::handle:horizontal:focus {{border:2px solid {ACCENT};}}
         QSlider::handle:horizontal:disabled, QSlider::sub-page:horizontal:disabled {{background:#58586C;}}
-        QScrollArea, QScrollArea > QWidget > QWidget {{background:transparent; border:none;}}
+        QScrollArea {{background:transparent; border:none;}}
         QScrollBar:vertical {{background:transparent; width:8px;}}
         QScrollBar::handle:vertical {{background:#49495F; border-radius:4px; min-height:32px;}}
+        QScrollBar::handle:vertical:disabled {{background:transparent;}}
         QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {{height:0;}}
         QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical {{background:none;}}
         QCheckBox {{spacing:10px; padding:5px;}}
@@ -180,6 +181,12 @@ def mix(a, b, t):
     return QColor.fromRgbF(*(u + (v - u) * t for u, v in zip(a.getRgbF(), b.getRgbF())))
 
 
+def keyboard_focus(widget):
+    return widget.hasFocus() and widget.window().testAttribute(
+        Qt.WidgetAttribute.WA_KeyboardFocusChange
+    )
+
+
 class Button(QPushButton):
     def __init__(self, text, glyph, action, kind="normal", tip=""):
         super().__init__(text)
@@ -248,7 +255,7 @@ class Button(QPushButton):
                 self.hover * (1 if self.kind == "quiet" else 0.13),
             )
         p.setBrush(QColor(bg))
-        p.setPen(QPen(QColor(INK), 2) if self.hasFocus() else Qt.PenStyle.NoPen)
+        p.setPen(QPen(QColor(INK), 2) if keyboard_focus(self) else Qt.PenStyle.NoPen)
         p.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 8, 8)
         p.setPen(QColor(ink))
         x = (self.width() - self.sizeHint().width() + 28) // 2
@@ -350,6 +357,13 @@ def art(p, rect, slug, portraits, stage=False):
 
 
 class Stage(QWidget):
+    width_changed = Signal(int)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.width_changed.emit(event.size().width())
+
     def __init__(self, portraits):
         super().__init__()
         self.portraits = portraits
@@ -393,6 +407,7 @@ class Tile(QAbstractButton):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.selected = False
         self.badge = "Download"
+        self._surface_key = None
         self.hover = 0.0
         self.motion = animate(self, self._hover)
 
@@ -416,13 +431,37 @@ class Tile(QAbstractButton):
 
     def paintEvent(self, event):
         p = QPainter(self)
+        # Reuse the composed caption and rounded artwork while the roster
+        # moves. Keep at most one resting surface per voice.
+        scale = self.devicePixelRatioF()
+        image = self.portraits.cache.get(self.slug, {}).get(208)
+        key = (
+            self.size(),
+            scale,
+            self.badge,
+            self.selected,
+            keyboard_focus(self),
+            image.cacheKey() if image else None,
+        )
+        if self._surface_key != key:
+            self._surface = QPixmap(self.size() * scale)
+            self._surface.setDevicePixelRatio(scale)
+            self._surface.fill(QColor(BG))
+            with QPainter(self._surface) as buffer:
+                self._draw(buffer)
+            self._surface_key = key
+        p.drawPixmap(0, 0, self._surface)
+        if self.hover:
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.fillPath(self._clip, QColor(255, 255, 255, int(self.hover * 18)))
+
+    def _draw(self, p):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         clip = QPainterPath()
         clip.addRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 12, 12)
         p.setClipPath(clip)
         art(p, self.rect(), self.slug, self.portraits)
-        if self.hover:
-            p.fillRect(self.rect(), QColor(255, 255, 255, int(self.hover * 18)))
+        self._clip = clip
         p.setFont(font(17, 700))
         p.setPen(QColor(INK))
         p.drawText(14, 126, self.text())
@@ -443,8 +482,8 @@ class Tile(QAbstractButton):
             icon("check", BG, 16).paint(p, self.width() - 30, 14, 16, 16)
         p.setClipping(False)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        edge = INK if self.hasFocus() else ACCENT if self.selected else LINE
-        p.setPen(QPen(QColor(edge), 2 if self.hasFocus() or self.selected else 1))
+        edge = INK if keyboard_focus(self) else ACCENT if self.selected else LINE
+        p.setPen(QPen(QColor(edge), 2 if keyboard_focus(self) or self.selected else 1))
         p.drawPath(clip)
 
 

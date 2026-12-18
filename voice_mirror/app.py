@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
-    QGraphicsOpacityEffect,
     QGridLayout,
     QLineEdit,
     QPlainTextEdit,
@@ -30,7 +29,6 @@ from .studio import Studio, check_update
 from .virtual_mic import current_os
 from .visuals import (
     ACCENT,
-    BG,
     ERROR,
     INK,
     LIVE,
@@ -96,8 +94,9 @@ class Roster(QWidget):
         self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
         self.scroll.setMinimumHeight(164)
         body = QWidget()
-        body.setStyleSheet(f"background:{BG}")
-        body.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+        # QScrollArea enables auto-fill on its child. Use the window palette
+        # so gaps and unused rows are painted even with fractional scaling.
+        body.setBackgroundRole(self.backgroundRole())
         self.grid = QGridLayout(body)
         self.grid.setContentsMargins(0, 0, 4, 4)
         self.grid.setSpacing(12)
@@ -113,7 +112,7 @@ class Roster(QWidget):
         self.scroll.viewport().installEventFilter(self)
 
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Type.Resize:
+        if event.type() == QEvent.Type.Resize and event.size().width() != event.oldSize().width():
             self.arrange()
         return super().eventFilter(obj, event)
 
@@ -147,6 +146,35 @@ class Roster(QWidget):
         self.scroll.verticalScrollBar().setValue(0)
 
 
+class PanelReveal(QWidget):
+    """Clip the fixed-size controls while the shared roster moves between views."""
+
+    def __init__(self, panel):
+        super().__init__()
+        self.panel = panel
+        panel.setParent(self)
+        self.fraction = 1.0
+        self.motion = animate(self, self._frame)
+
+    def _frame(self, fraction):
+        self.fraction = fraction
+        self.setFixedHeight(round((self.panel.height() + 16) * fraction))
+        self.panel.setVisible(fraction > 0)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        h = self.panel.height()
+        self.panel.setGeometry(0, self.height() - h - 16, self.width(), h)
+
+    def expand(self, expanded, animated):
+        self.motion.stop()
+        target = float(expanded)
+        if animated and target != self.fraction:
+            transition(self.motion, self.fraction, target)
+        else:
+            self._frame(target)
+
+
 class App(QWidget):
     def __init__(self):
         super().__init__()
@@ -163,7 +191,10 @@ class App(QWidget):
         self.output_name = VIRTUAL_MIC
         self.setMinimumSize(840, 660)
         screen = self.screen().availableGeometry()
-        self.resize(min(1152, screen.width() - 60), min(832, screen.height() - 70))
+        # Wayland can report the whole display, including the desktop panel.
+        unreserved = screen == self.screen().geometry()
+        reserve = 136 if unreserved and QApplication.platformName().startswith("wayland") else 70
+        self.resize(min(1152, screen.width() - 60), min(832, screen.height() - reserve))
         self.body = layout(self, gap=0)
         self.short = None
         self.build_header()
@@ -171,13 +202,15 @@ class App(QWidget):
         self.body.addWidget(self.pages, 1)
         studio = QWidget()
         self.pages.addWidget(studio)
-        studio_box = layout(studio, gap=16, padding=(28, 8, 28, 16))
+        studio_box = layout(studio, gap=0, padding=(28, 8, 28, 16))
         self.main_panel = QWidget()
         row = layout(self.main_panel, horizontal=True, gap=16)
         row.addWidget(self.build_stage(), 2)
         self.tuning = self.build_tuning()
         row.addWidget(self.tuning, 1)
-        studio_box.addWidget(self.main_panel)
+        self.reveal = PanelReveal(self.main_panel)
+        studio_box.addWidget(self.reveal)
+        self.arrival = animate(self, self._offset_page)
         self.roster = Roster(self.portraits, self.select)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setFocus()
@@ -185,12 +218,6 @@ class App(QWidget):
         self.build_settings()
         self.build_dock()
         self.page = -1
-        # Fade only the page heading. A full-window opacity layer forces
-        # the entire high-DPI roster to repaint on every animation tick.
-        self.effect = QGraphicsOpacityEffect(self.roster.title)
-        self.roster.title.setGraphicsEffect(self.effect)
-        self.fade = animate(self, self.effect.setOpacity)
-        self.fade.finished.connect(lambda: self.effect.setEnabled(False))
         self.navigate(0)
         self.portraits.loaded.connect(self.receive_art)
         self.portraits.load(self.devicePixelRatioF(), self.agent)
@@ -243,6 +270,9 @@ class App(QWidget):
         box.addWidget(self.name)
         self.style_text = label("", 15, INK)
         self.style_text.setWordWrap(True)
+        self.stage.width_changed.connect(
+            lambda width: self.style_text.setMaximumWidth(max(202, width - 310))
+        )
         self.style_text.setFixedHeight(48)
         box.addWidget(self.style_text)
         box.addStretch()
@@ -305,7 +335,7 @@ class App(QWidget):
         self.pages.addWidget(scroll)
         content = QWidget()
         scroll.setWidget(content)
-        box = layout(content, gap=14, padding=(28, 8, 28, 18))
+        box = layout(content, gap=12, padding=(28, 8, 28, 16))
         box.addWidget(label("Settings", 24, weight=700))
         device = panel()
         settings = layout(device, gap=10, padding=20)
@@ -350,6 +380,8 @@ class App(QWidget):
         box.addLayout(row)
         self.log = QPlainTextEdit()
         self.log.setAccessibleName("Session log")
+        # Let the session log absorb height changes before scrolling Settings.
+        self.log.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.log.setMinimumHeight(100)
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(500)
@@ -425,16 +457,22 @@ class App(QWidget):
             self.toggle_panel()
         if self.page == page:
             return
-        self.page = page
+        previous, self.page = self.page, page
         self.current.setVisible(page != 0)
-        self.main_panel.setVisible(page == 0)
-        self.pages.setCurrentIndex(int(page == 2))
+
+        self.arrival.stop()
+        self._offset_page(0)
+        changing_view = previous != -1 and 2 in (previous, page)
+        self.reveal.expand(page == 0, self.isVisible() and not changing_view)
         self.roster.title.setText("Voice library" if page == 1 else "Voices")
+        self.pages.setCurrentIndex(int(page == 2))
+        if changing_view and self.isVisible():
+            transition(self.arrival, 12, 0)
         for i, button in enumerate(self.tabs):
             button.state(button.text(), button.glyph, "selected" if page == i else "quiet")
-        if page != 2:
-            self.effect.setEnabled(True)
-            transition(self.fade, 0.55, 1.0)
+
+    def _offset_page(self, distance):
+        self.pages.currentWidget().move(0, distance)
 
     def toggle_panel(self):
         self.compact = not self.compact
@@ -460,6 +498,10 @@ class App(QWidget):
         self.roster.search.selectAll()
 
     def reduce_motion(self, checked):
+        if checked:
+            self.arrival.stop()
+            self._offset_page(0)
+            self.reveal.expand(self.page == 0, False)
         self.prefs.setValue("reduceMotion", checked)
         QApplication.instance().setProperty("reduceMotion", checked)
 
@@ -505,6 +547,7 @@ class App(QWidget):
             self.short = short
             height = 188 if short else 244
             self.main_panel.setFixedHeight(height)
+            self.reveal.expand(self.page == 0, False)
             self.stage.setFixedHeight(height)
             self.tuning.setFixedHeight(height)
             self.stage.layout().setContentsMargins(20, 8 if short else 20, 0, 10 if short else 20)
@@ -520,7 +563,6 @@ class App(QWidget):
         QTimer.singleShot(0, self.fit_labels)
 
     def fit_labels(self):
-        self.style_text.setFixedWidth(max(202, self.stage.width() - 310))
         text = self.output_name if self.route else "Set up virtual mic"
         if self.busy == "scan":
             text = "Checking route…"

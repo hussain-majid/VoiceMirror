@@ -10,9 +10,13 @@ from unittest.mock import Mock, patch
 
 from voice_mirror import bootstrap as b
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontMetrics
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from voice_mirror.app import App, theme
 from voice_mirror.studio import Studio, inventory
+from voice_mirror.visuals import BG, font, keyboard_focus
 from characters import BY_ID
 
 
@@ -162,6 +166,97 @@ class StudioTests(unittest.TestCase):
         self.assertFalse(app.start.isEnabled())
         app.roster.filter.setCurrentIndex(1)
         self.assertTrue(app.roster.empty.isVisibleTo(app))
+
+    def show_studio(self, width=1152, height=770):
+        app = self.window
+        app.resize(width, height)
+        app.show()
+        app.portraits.pool.waitForDone()
+        self.qt.processEvents()
+        self.addCleanup(self.qt.setProperty, "reduceMotion", self.qt.property("reduceMotion"))
+        self.qt.setProperty("reduceMotion", False)
+        return app
+
+    def test_installed_background_and_dock_stay_stable(self):
+        app = self.show_studio(1536, 770)
+        roster = app.roster
+        roster.filter.setCurrentIndex(1)
+        self.qt.processEvents()
+        dock = app.dock.geometry()
+        for page in (1, 0):
+            app.navigate(page)
+            motion = app.reveal.motion
+            motion.setCurrentTime(motion.duration())
+            self.qt.processEvents()
+            self.assertEqual(dock, app.dock.geometry())
+            self.assertEqual(roster.scroll.verticalScrollBar().maximum(), 0)
+            body = roster.scroll.widget()
+            image = body.grab().toImage()
+            self.assertEqual(image.pixelColor(image.width() - 10, 30).name(), BG)
+            self.assertEqual(roster.tiles["cypher"].x() - roster.tiles["clove"].width(), 12)
+
+    def test_reversing_navigation_and_reduced_motion(self):
+        app = self.show_studio()
+        app.navigate(1)
+        motion = app.reveal.motion
+        motion.setCurrentTime(45)
+        halfway = app.reveal.height()
+        self.assertTrue(0 < halfway < app.main_panel.height())
+        app.navigate(0)
+        self.assertEqual(app.reveal.height(), halfway)
+        app.navigate(2)
+        self.qt.setProperty("reduceMotion", True)
+        app.navigate(0)
+        self.qt.processEvents()
+        self.assertEqual(app.pages.currentWidget().y(), 0)
+        self.assertEqual(app.reveal.height(), app.main_panel.height() + 16)
+        self.assertEqual(app.main_panel.y(), 0)
+        app.navigate(1)
+        self.assertEqual(app.reveal.height(), 0)
+        self.assertTrue(app.main_panel.isHidden())
+
+    def test_settings_fits_at_recorded_size(self):
+        app = self.show_studio(1536, 770)
+        app.navigate(2)
+        app.arrival.setCurrentTime(app.arrival.duration())
+        self.qt.processEvents()
+        self.assertEqual(app.pages.currentWidget().verticalScrollBar().maximum(), 0)
+        self.assertGreaterEqual(app.log.height(), 100)
+        self.assertEqual(app.pages.currentWidget().y(), 0)
+
+    def test_voice_names_fit_after_resizing_library(self):
+        app = self.show_studio(1536, 770)
+        self.qt.setProperty("reduceMotion", True)
+        app.navigate(1)
+        app.resize(840, 660)
+        self.qt.processEvents()
+        tile_metrics = QFontMetrics(font(17, 700))
+        for slug, tile in app.roster.tiles.items():
+            with self.subTest(slug=slug):
+                app.select(slug)
+                self.qt.processEvents()
+                self.assertLessEqual(tile_metrics.horizontalAdvance(tile.text()), tile.width() - 28)
+                self.assertLessEqual(app.name.fontMetrics().horizontalAdvance(tile.text()), app.name.width())
+                self.assertTrue(app.main_panel.rect().contains(app.tuning.geometry()))
+                self.assertLessEqual(app.style_text.width(), max(202, app.stage.width() - 310))
+
+    def test_tab_focus_distinguishes_keyboard_from_pointer(self):
+        app = self.show_studio()
+        QTest.mouseClick(app.tabs[1], Qt.MouseButton.LeftButton)
+        self.assertFalse(keyboard_focus(app.tabs[1]))
+        QTest.keyClick(app.tabs[1], Qt.Key.Key_Tab)
+        self.assertTrue(keyboard_focus(self.qt.focusWidget()))
+
+    def test_cached_card_refreshes_on_selection_and_badge_change(self):
+        app = self.show_studio()
+        tile = app.roster.tiles["clove"]
+        selected = tile.grab().toImage()
+        self.assertEqual(tile.grab().toImage(), selected)
+        tile.status(False, "Ready")
+        ready = tile.grab().toImage()
+        self.assertNotEqual(ready, selected)
+        tile.status(False, "Loading")
+        self.assertNotEqual(tile.grab().toImage(), ready)
 
     def test_bundled_portraits_match_registry(self):
         portraits = self.window.portraits

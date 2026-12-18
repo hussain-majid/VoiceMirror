@@ -77,11 +77,11 @@ Use flat panels one tone above the window and fields one tone above panels. Sepa
 Use 8 px corners on buttons and fields, 12 px on portrait tiles and 16 px on the stage and panels. Keep native window controls. Use the bundled Lucide SVGs with round joins and 2-unit strokes on a 24-unit grid. Render action icons at 18 px, checks and chevrons at 16 px, the tile download icon at 13 px and the header mark at 32 px.
 
 ## Components
-- **Buttons** are 38 px tall with an 8 px icon gap. Start and Stop share a 176 × 46 px target. Hover mixes in 13% text color, while quiet buttons fill with the field tone. Press mixes in 24% background. Focus adds a 2 px text-colored outline. Disabled actions use muted disabled text on the field tone.
+- **Buttons** are 38 px tall with an 8 px icon gap. Start and Stop share a 176 × 46 px target. Hover mixes in 13% text color, while quiet buttons fill with the field tone. Press mixes in 24% background. Keyboard focus adds a 2 px text-colored outline. Disabled actions use muted disabled text on the field tone.
 - **Navigation** uses quiet buttons. Show the current page and Unmute with lavender text on deep violet.
 - **Fields** use a 1 px seam that turns lavender on focus. Sliders use a 5 px track and 14 px handle with a 2 px focus edge. Dim unavailable index tuning and explain why it is off.
 - **Portraits** use a 1 px seam. Lighten on hover. Selection adds a 2 px lavender edge and a checked disc. Keyboard focus turns the edge white while preserving the check. Pair each state with text. Show initials until art loads.
-- **Motion** uses Qt OutCubic over 180 ms for hover, portrait crossfades and Studio and Library heading opacity (55% to 100%). Move the transport color between lavender and coral on the same curve. Apply control labels immediately. Reduce motion jumps to the final frame.
+- **Motion** uses Qt OutCubic over 180 ms for hover, portrait crossfades and page changes. Slide the fixed-height stage and tuning panel together above the shared roster between Studio and Library. Let the incoming page settle by 12 px when entering or leaving Settings. Keep the microphone dock stationary. Move the transport color between lavender and coral on the same curve. Apply control labels immediately. Reduce motion jumps to the final frame.
 - **Meters** show 48 fixed segments per channel with 2 px gaps. Follow measured levels with exponential attack and release times of about 31 and 111 ms. Refresh every 16 ms during activity and every 100 ms when idle or minimized.
 
 ## Do's and Don'ts
