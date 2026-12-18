@@ -1,19 +1,12 @@
 ## VoiceMirror Studio
 
-Switch voices during a call or game while keeping the microphone controls in reach.
+- Switch between Studio and Library with a smoother transition. The mic controls stay in place, and Reduce motion skips the animation.
+- Browse installed voices without a black background or an unnecessary scrollbar. Voice cards reuse their artwork and captions during navigation.
+- Keep Settings shortcuts visible on smaller windows. On Wayland, the initial window leaves more room for the desktop panel.
+- See keyboard focus clearly without a white outline flashing on mouse clicks.
 
-- Search all 26 characters by name, see their portraits and check which voices are ready to use.
-- Switch between downloaded voices from Studio or the compact, always-on-top bar.
-- Monitor input and rendered output levels, mute capture, adjust pitch and tune index influence when a voice has an index.
-- Use Settings for virtual microphone setup, device refresh, reduced motion and update checks.
-- Load models and portraits in the background. This release also addresses a speech generation failure on the GTX 1650.
+### Installing or upgrading
 
-VoiceMirror processes one sentence at a time. Mute stops capture and clears pending speech. A line already playing can finish.
+If you already have v0.2.0 or v0.3.0, reopen VoiceMirror while online to update the app. Your downloaded voices stay in place.
 
-## Installing or upgrading
-
-Download the launcher for your system below. Python 3.12 is recommended. The first launch installs the new Qt interface and may take a few minutes.
-
-On Linux, follow the [Ubuntu setup instructions](https://github.com/hussain-majid/VoiceMirror/blob/v0.3.0/README.md#ubuntu-desktop-setup), then run `chmod +x VoiceMirror-Linux` and `./VoiceMirror-Linux`.
-
-If you use the v0.2.0 launcher, reopen it while online to update the app. If you use v0.1.16 or earlier, download a new launcher once. Existing voices stay in your per-user data directory.
+For a fresh installation or a launcher from v0.1.16 or earlier, download the file for your operating system below. Python 3.12 is recommended. On Linux, follow the [Ubuntu setup instructions](https://github.com/hussain-majid/VoiceMirror/blob/v0.3.1/README.md#ubuntu-desktop-setup), then run `chmod +x VoiceMirror-Linux` and `./VoiceMirror-Linux`.
