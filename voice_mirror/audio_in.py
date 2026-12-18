@@ -22,6 +22,7 @@ from .config import (
 class MicListener:
     def __init__(self, on_sentence, sample_rate=SAMPLE_RATE, device=None):
         self.device = device
+        self.level = 0.0
         self.on_sentence = on_sentence
         self.sample_rate = sample_rate
         self._running = False
@@ -73,6 +74,7 @@ class MicListener:
             except queue.Empty:
                 continue
             rms = float(np.sqrt(np.mean(chunk**2))) if len(chunk) else 0.0
+            self.level = rms
             if rms > SILENCE_RMS:
                 speaking = True
                 silence_len = 0.0

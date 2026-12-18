@@ -334,9 +334,15 @@ def sync_latest_code(say=log) -> Path:
         return BUNDLE_DIR  # running from a local git clone / source
 
     version_file = APP_CODE_DIR / ".voicemirror-version"
-    current_ver = version_file.read_text().strip() if version_file.exists() else ""
-    # First run: the bundled code is the baseline — never go below it.
-    baseline = current_ver or _bundled_version()
+    try:
+        current_ver = version_file.read_text().strip()
+    except OSError:
+        current_ver = ""
+    bundled = _parse_version(_bundled_version())
+    cached = _parse_version(current_ver)
+    use_cache = cached > bundled and (APP_CODE_DIR / "install.py").is_file()
+    fallback = APP_CODE_DIR if use_cache else BUNDLE_DIR
+    baseline = cached if use_cache else bundled
 
     try:
         req = urllib.request.Request(
@@ -346,18 +352,16 @@ def sync_latest_code(say=log) -> Path:
         with urllib.request.urlopen(req, timeout=5) as resp:
             latest_tag = json.loads(resp.read().decode("utf-8"))["tag_name"]
     except Exception:
-        return APP_CODE_DIR if (APP_CODE_DIR / "install.py").exists() else BUNDLE_DIR
+        return fallback
 
-    if latest_tag == current_ver and (APP_CODE_DIR / "install.py").exists():
-        return APP_CODE_DIR
-    if baseline and _parse_version(latest_tag) <= _parse_version(baseline):
-        return APP_CODE_DIR if (APP_CODE_DIR / "install.py").exists() else BUNDLE_DIR
+    if not isinstance(latest_tag, str) or _parse_version(latest_tag) <= baseline:
+        return fallback
 
     say(f"Updating VoiceMirror to {latest_tag}…")
     tmp_zip = APP_DATA_DIR / "update.zip"
     stage_dir = APP_DATA_DIR / "app_stage"
     old_dir = APP_DATA_DIR / "app_old"
-    swapped = False
+    moved_old = False
     try:
         zip_url = f"https://github.com/{GITHUB_REPO}/archive/refs/tags/{latest_tag}.zip"
         req = urllib.request.Request(zip_url, headers={"User-Agent": "VoiceMirror-Updater"})
@@ -378,25 +382,31 @@ def sync_latest_code(say=log) -> Path:
 
         # GitHub zips wrap files in a single top-level folder (VoiceMirror-x.y.z/)
         extracted_root = next(p for p in stage_dir.iterdir() if p.is_dir())
-        if not (extracted_root / "install.py").exists():
-            raise RuntimeError("Update archive missing install.py")
+        for name in ("install.py", "voice_mirror/app.py", "voice_mirror/bootstrap.py",
+                     "requirements.txt", "version.txt"):
+            if not (extracted_root / name).is_file():
+                raise RuntimeError(f"Update archive missing {name}")
+        if (extracted_root / "version.txt").read_text().strip() != latest_tag:
+            raise RuntimeError("Version does not match release")
+        for source in extracted_root.rglob("*.py"):
+            compile(source.read_bytes(), str(source), "exec")
+        (extracted_root / version_file.name).write_text(latest_tag)
 
         if old_dir.exists():
             shutil.rmtree(old_dir)
         if APP_CODE_DIR.exists():
             APP_CODE_DIR.rename(old_dir)
+            moved_old = True
         extracted_root.rename(APP_CODE_DIR)
-        swapped = True
-        version_file.write_text(latest_tag)
         shutil.rmtree(old_dir, ignore_errors=True)
         say(f"Updated to {latest_tag}.")
         return APP_CODE_DIR
     except Exception as e:  # noqa: BLE001
         # If we already swapped the old code away, put it back.
-        if swapped and old_dir.exists() and not APP_CODE_DIR.exists():
+        if moved_old and old_dir.exists() and not APP_CODE_DIR.exists():
             old_dir.rename(APP_CODE_DIR)
         say(f"Update skipped ({e}) — using current version.")
-        return APP_CODE_DIR if (APP_CODE_DIR / "install.py").exists() else BUNDLE_DIR
+        return fallback
     finally:
         tmp_zip.unlink(missing_ok=True)
         shutil.rmtree(stage_dir, ignore_errors=True)

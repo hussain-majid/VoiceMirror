@@ -14,6 +14,8 @@ not in the download. Instead, on first run it:
 Next runs: the runtime is already there, so it just opens the app window.
 """
 import os
+import queue
+import threading
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -31,7 +33,7 @@ else:
 sys.path.insert(0, str(ROOT))
 
 from voice_mirror.bootstrap import (  # noqa: E402
-    APP_DATA_DIR, BUNDLE_DIR, child_env, ensure_runtime, has_nvidia_gpu,
+    APP_DATA_DIR, BUNDLE_DIR, child_env, ensure_runtime,
     sync_latest_code, sync_requirements,
 )
 
@@ -48,7 +50,7 @@ def main():
         root = None
     if root is not None:
         root.title("VoiceMirror — setting up")
-        root.geometry("420x140")
+        root.geometry("440x180")
         tk.Label(root, text="VoiceMirror is setting up for this computer…",
                  wraplength=380, justify="left").pack(pady=12, padx=12)
         status = tk.Label(root, text="Checking your system…", fg="grey",
@@ -64,25 +66,43 @@ def main():
             root.update()
         print(f"[VoiceMirror] {msg}", flush=True)
 
-    gpu = has_nvidia_gpu()
-    say("GPU found — downloading CUDA version…" if gpu
-        else "No GPU — downloading CPU version…")
-    vp = ensure_runtime()
-    if vp is None:
-        say("Setup failed. Install Python 3.12 first, then open VoiceMirror again.")
-        if root is not None:
-            tk.Button(root, text="Close", command=root.destroy).pack(pady=8)
-            root.mainloop()
-        return 1
+    # Keep the event loop responsive during cold installs and update checks.
+    messages = queue.Queue()
 
-    # Auto-update (v0.1.17): if a newer GitHub Release exists, download
-    # its tiny source archive into APP_DATA_DIR/app and run THAT code
-    # instead of the frozen bundle. Offline, or if already up to date,
-    # this just returns the existing code dir. First run (no app dir
-    # yet) returns BUNDLE_DIR, so the bundled code is the baseline.
-    say("Checking for updates…")
-    code_dir = sync_latest_code(say=say)
-    sync_requirements(code_dir, vp, say=say)
+    def prepare():
+        try:
+            messages.put(("status", "Checking your Python runtime…"))
+            vp = ensure_runtime()
+            if vp is None:
+                raise RuntimeError("Check Python 3.10–3.12, venv and your network connection.")
+            messages.put(("status", "Checking for updates…"))
+            report = lambda text: messages.put(("status", text))
+            code = sync_latest_code(say=report)
+            sync_requirements(code, vp, say=report)
+            messages.put(("ready", (vp, code)))
+        except Exception as exc:
+            messages.put(("error", str(exc)))
+
+    threading.Thread(target=prepare, daemon=True).start()
+    if root is not None:
+        root.protocol("WM_DELETE_WINDOW", lambda: say("Please wait for setup to finish."))
+    while True:
+        if root is not None:
+            root.update()
+        try:
+            kind, value = messages.get(timeout=0.03)
+        except queue.Empty:
+            continue
+        if kind == "ready":
+            vp, code_dir = value
+            break
+        say(value)
+        if kind == "error":
+            if root is not None:
+                root.protocol("WM_DELETE_WINDOW", root.destroy)
+                tk.Button(root, text="Close", command=root.destroy).pack(pady=6)
+                root.mainloop()
+            return 1
 
     say("Setup done — opening VoiceMirror…")
     if root is not None:
@@ -105,3 +125,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

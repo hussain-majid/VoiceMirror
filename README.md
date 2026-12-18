@@ -9,6 +9,20 @@ that character, not you.
 
 Works on **Ubuntu / Linux, macOS, and Windows**.
 
+## Compact mode and updates in v0.2.0
+
+Choose **Compact** for an always-on-top voice bar, or **Studio** for device setup
+and the session log. With the window focused, Ctrl+M switches views, Ctrl+Space
+toggles listening, and Esc stops recording and clears pending sentences.
+Audio already playing can finish. Type an English line and press Enter to send it
+to the virtual microphone. The waveform follows microphone volume.
+Voice conversion still processes a sentence after a pause.
+
+Launchers with an updater check GitHub Releases when opened online.
+They download newer application code automatically and keep the existing models.
+The launcher executable itself is not replaced. For v0.1.16 or earlier, download
+the new launcher once. Source checkouts use Git for updates.
+
 ## Quick start — download the ONE file for YOUR system
 
 From [Releases](https://github.com/hussain-majid/VoiceMirror/releases),

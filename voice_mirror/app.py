@@ -1,4 +1,6 @@
 """VoiceMirror desktop studio. Tk owns the UI, one worker owns the models."""
+import math
+import time
 import os
 import queue
 import subprocess
@@ -43,8 +45,12 @@ class App:
         self.inputs = []
         self.busy = False
         self.route = self.files = False
-        root.title("VoiceMirror")
-        root.geometry("820x700")
+        self.compact = False
+        self.level = 0.0
+        self.last_frame = time.monotonic()
+        self.auto_fold = True
+        root.title("VoiceMirror • 0.2")
+        root.geometry("800x720")
         root.minsize(680, 580)
         root.configure(bg=BG)
         style = ttk.Style(root)
@@ -58,20 +64,45 @@ class App:
         style.configure("Horizontal.TProgressbar", background=MINT, troughcolor=FIELD,
                         borderwidth=0, lightcolor=MINT, darkcolor=MINT)
 
-        header = tk.Frame(root, bg=BG)
-        header.pack(fill="x", padx=24, pady=(18, 12))
-        logo = tk.Canvas(header, bg=BG, width=46, height=44, highlightthickness=0)
-        logo.pack(side="left")
-        for i, h in enumerate((5, 11, 18, 8, 14, 6)):
-            logo.create_line(3+i*7, 22-h, 3+i*7, 22+h, width=4,
-                             fill=MINT if i < 3 else "#b3a5ff", capstyle="round")
-        label(header, "VoiceMirror", 20, INK, "bold").pack(side="left", padx=10)
-        self.badge = label(header, "SETUP", 10, MINT, "bold")
-        self.badge.pack(side="right")
-        label(root, "Speak Hindi or English. Pause to send the sentence in English.",
-              11, MUTED).pack(fill="x", padx=24, pady=(0, 14))
+        bar = tk.Frame(root, bg=BG)
+        bar.pack(fill="x", padx=18, pady=(12, 0))
+        self.wave = tk.Canvas(bar, width=86, height=38, bg=BG, highlightthickness=0)
+        self.wave.pack(side="left")
+        self.lines = [self.wave.create_line(4+6*i, 17, 4+6*i, 21, width=4,
+                      capstyle="round", fill=("#82edda", "#80d9ff", "#b4a5ff")[i//5])
+                      for i in range(14)]
+        self.name = label(bar, "Clove", 14, INK, "bold")
+        self.name.pack(side="left", padx=10)
+        self.badge = label(bar, "SETUP", 9, MINT, "bold")
+        self.badge.pack(side="left")
+        self.fold = button(bar, "Compact", self.toggle_panel)
+        self.fold.pack(side="right")
+        self.start = button(bar, "Start listening", self.toggle, MINT)
+        self.start.pack(side="right", padx=8)
 
-        cards = tk.Frame(root, bg=BG)
+        composer = tk.Frame(root, bg=FIELD, padx=12, pady=4)
+        composer.pack(fill="x", padx=18, pady=(10, 0))
+        label(composer, "Text", 10, MUTED, "bold").pack(side="left", padx=(0, 10))
+        self.send = button(composer, "Speak  ↵", self.send_text)
+        self.send.pack(side="right")
+        self.entry = tk.Entry(composer, bg=FIELD, fg=INK, insertbackground=MINT,
+                              relief="flat", font=("Helvetica", 12), width=16)
+        self.entry.pack(side="left", fill="x", expand=True)
+        self.entry.bind("<Return>", self.send_text)
+        self.status = label(root, "", 10, MUTED, wraplength=540, justify="left")
+        self.status.pack(fill="x", padx=18, pady=(7, 5))
+        self.progress = ttk.Progressbar(root, mode="indeterminate")
+        self.progress.pack(fill="x", padx=18)
+        self.panel = tk.Frame(root, bg=BG)
+        self.panel.pack(fill="both", expand=True)
+        root.bind("<Escape>", self.escape)
+        root.bind("<Control-space>", lambda e: self.start.invoke())
+        root.bind("<Control-m>", self.toggle_panel)
+        root.after(30, self.animate)
+        label(self.panel, "VoiceMirror   /   Speak Hindi or English, or type a line in English.",
+              11, MUTED).pack(fill="x", padx=24, pady=12)
+
+        cards = tk.Frame(self.panel, bg=BG)
         cards.pack(fill="x", padx=24)
         cards.columnconfigure((0, 1), weight=1, uniform="cards")
         voice, audio = [tk.Frame(cards, bg=PANEL, padx=16, pady=14) for _ in range(2)]
@@ -101,20 +132,15 @@ class App:
         self.setup = button(audio, "Set up virtual mic", lambda: self.submit("setup"))
         self.setup.pack(fill="x", side="bottom")
 
-        controls = tk.Frame(root, bg=PANEL, padx=16, pady=14)
+        controls = tk.Frame(self.panel, bg=PANEL, padx=16, pady=14)
         controls.pack(fill="x", padx=24, pady=12)
-        self.start = button(controls, "Start listening", self.toggle, MINT)
-        self.start.pack(side="left", fill="x", expand=True)
+        label(controls, "Ctrl + Space   Listen     Esc   Stop", 10, MUTED).pack(side="left")
         self.test = button(controls, "Test voice", lambda: self.submit("test"))
         self.test.pack(side="left", padx=10)
         self.refresh = button(controls, "Refresh devices", self.scan)
         self.refresh.pack(side="left")
-        self.progress = ttk.Progressbar(root, mode="indeterminate")
-        self.progress.pack(fill="x", padx=24, ipady=0)
-        self.status = label(root, "", 11, INK, "bold", wraplength=620, justify="left")
-        self.status.pack(fill="x", padx=24, pady=10)
-        label(root, "SESSION LOG", 9, MUTED, "bold").pack(fill="x", padx=24)
-        self.log = scrolledtext.ScrolledText(root, height=4, width=40, wrap="word",
+        label(self.panel, "SESSION LOG", 9, MUTED, "bold").pack(fill="x", padx=24)
+        self.log = scrolledtext.ScrolledText(self.panel, height=4, width=40, wrap="word",
             bg=PANEL, fg=MUTED, relief="flat", padx=12, pady=8, state="disabled",
             font=("TkFixedFont", 10))
         self.log.pack(fill="both", expand=True, padx=24, pady=(6, 16))
@@ -122,6 +148,50 @@ class App:
         threading.Thread(target=self.worker, daemon=True).start()
         root.after(60, self.poll)
         self.scan()
+
+    def toggle_panel(self, event=None):
+        self.auto_fold = False
+        self.compact = not self.compact
+        if self.compact:
+            self.full_size = self.root.geometry().split("+")[0].split("-")[0]
+            self.panel.pack_forget()
+            self.root.minsize(570, 168)
+            self.root.geometry("600x175")
+        else:
+            self.root.minsize(680, 580)
+            self.root.geometry(self.full_size)
+            self.panel.pack(fill="both", expand=True)
+        self.fold.config(text="Studio" if self.compact else "Compact")
+        self.root.attributes("-topmost", self.compact)
+
+    def animate(self):
+        now = time.monotonic()
+        elapsed = now - self.last_frame
+        self.last_frame = now
+        target = min(1.0, self.mic.level * 9) if self.mic else 0
+        self.level += (target - self.level) * (1 - math.exp(-elapsed * (24 if target > self.level else 7)))
+        for i, line in enumerate(self.lines):
+            envelope = math.sin(math.pi * (i + 1) / 15)
+            ripple = (1 + math.sin(now * 7 - i * .65)) / 2
+            height = 1 + envelope * (2 + (10 if self.busy else self.level * 13) * (.35 + .65*ripple))
+            self.wave.coords(line, 4+6*i, 19-height, 4+6*i, 19+height)
+        self.root.after(16 if self.mic or self.busy or self.level > .01 else 140, self.animate)
+
+    def escape(self, event=None):
+        if self.mic:
+            self.toggle()
+        elif self.compact:
+            self.toggle_panel()
+
+    def send_text(self, event=None):
+        line = self.entry.get().strip()
+        if not line or self.busy or not (self.files and self.route):
+            return
+        if len(line) > 280:
+            self.status.config(text="Shorten your line to 280 characters.", fg=CORAL)
+            return
+        self.entry.delete(0, "end")
+        self.submit("text", line)
 
     def say(self, message):
         self.log.configure(state="normal")
@@ -138,6 +208,7 @@ class App:
         for btn in (self.download, self.setup, self.refresh):
             btn.config(state="disabled" if locked else "normal")
         ready = self.files and self.route and not locked
+        self.send.config(state="normal" if self.files and self.route and not self.busy else "disabled")
         self.test.config(state="normal" if ready else "disabled")
         self.start.config(state="normal" if self.mic or (ready and self.inputs) else "disabled",
                           text="Stop listening" if self.mic else "Start listening",
@@ -184,19 +255,20 @@ class App:
 
     def change_voice(self, event):
         self.agent = CHARACTERS[self.character.current()][0]
+        self.name.config(text=BY_ID[self.agent][1])
         self.style.config(text=BY_ID[self.agent][-1])
         self.check_files()
         self.guide()
 
-    def submit(self, kind):
+    def submit(self, kind, payload=None):
         self.busy = True
         self.progress.start()
         self.update_controls()
-        messages = {"download": "Downloading character files…", "setup": "Setting up virtual mic…",
+        messages = {"text": "Generating speech for your call…", "download": "Downloading character files…", "setup": "Setting up virtual mic…",
                     "scan": "Checking audio devices…", "start": "Preparing voice models…",
                     "test": "Preparing test audio for your virtual mic…"}
         self.status.config(text=messages[kind], fg=INK)
-        self.jobs.put((kind, self.agent, self.session, None))
+        self.jobs.put((kind, self.agent, self.session, payload))
 
     def toggle(self):
         if self.mic is None:
@@ -205,6 +277,9 @@ class App:
             self.session += 1
             self.mic.stop()
             self.mic = None
+            if getattr(self, "busy", False):
+                self.busy = False
+                self.progress.stop()
             self.guide()
             self.say("Stopped listening.")
 
@@ -243,8 +318,15 @@ class App:
                     self.start_input()
                 elif kind != "sentence":
                     self.check_files()
-                    self.guide()
+                    if self.mic:
+                        self.status.config(text="Listening. Speak, then pause to send.", fg=MINT)
+                    else:
+                        self.guide()
+                    if kind == "scan" and self.auto_fold and self.files and self.route and self.inputs:
+                        self.toggle_panel()
             except Exception as exc:
+                if self.compact:
+                    self.toggle_panel()
                 self.say(f"{kind.capitalize()} failed: {exc}")
                 if "out of memory" in str(exc).lower():
                     self.say("Close GPU-intensive apps and restart VoiceMirror.")
@@ -300,8 +382,8 @@ class App:
                         from .transcribe import Transcriber
                         from .tts_rvc import CloveVoice
                         self.models = (agent, Transcriber(), CloveVoice(agent=agent))
-                    if kind in ("sentence", "test"):
-                        text = TEST_LINES[0]
+                    if kind in ("sentence", "test", "text"):
+                        text = audio if kind == "text" else TEST_LINES[0]
                         if kind == "sentence":
                             text, lang = self.models[1].transcribe_to_english(audio)
                             if not text or session != self.session:
